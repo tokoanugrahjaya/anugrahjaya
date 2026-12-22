@@ -1,13 +1,15 @@
-# ANUGRAH JAYA - Laporan Penjualan Multi-Toko
+# ANUGRAH JAYA
 
+Sistem penjualan, persediaan, kasir, dan keuangan distributor minyak kelapa curah, multi-cabang.
 Frontend HTML/CSS/JS tanpa framework. Backend: Google Apps Script + Google Sheets (berkas `Kode.gs` disimpan terpisah, jangan diunggah ke sini).
 
 - `js/config.js` : alamat Web App (`/exec`). Satu-satunya berkas yang perlu diisi.
-- `js/inti.js` : perhitungan stok, piutang, dan rekap
-- `js/halaman.js` : isi setiap halaman
-- `js/bisnis.js` : Beranda, Pelanggan, Fee, Laporan, Laporan Keuangan, pencarian cepat
-- `js/ikon.js` : ikon Lucide
-- `js/jual.js` : kasir Transaksi Baru (satu layar)
-- `js/pilih.js` : kalender dan daftar pilihan bertema aplikasi
-- `js/ekspor.js` : Excel, PDF, cetak
-- `js/api.js`, `sw.js` : mode offline (simpanan perangkat dan antrean kirim). Naikkan `VERSI` di `sw.js` setiap rilis.
+- `js/inti.js` : rumus, stok berjalan, buku piutang, rekap
+- `js/api.js`, `sw.js` : sinkronisasi dan mode offline. Naikkan `VERSI` di `sw.js` setiap rilis.
+- `js/ui.js`, `js/pilih.js`, `js/ikon.js` : komponen, kalender, ikon Lucide
+- `js/dasar.js` : hak akses, cakupan cabang, periode, potongan tampilan
+- `js/halaman.js` : semua halaman selain kasir dan laporan
+- `js/kasir.js` : Transaksi stok keluar
+- `js/laporan.js`, `js/ekspor.js` : laporan, Excel, PDF, cetak
+- `js/app.js` : navigasi dan semua tindakan
+- `font/jakarta.woff2` : Plus Jakarta Sans (lisensi OFL)
