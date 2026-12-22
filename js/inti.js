@@ -109,7 +109,7 @@
     semua('Stok').map(s => ({ s, tanggal: s.tanggal, dibuat: s.dibuat, u: 0 })).concat(semua('Transaksi').map(t => ({ t, tanggal: t.tanggal, dibuat: t.dibuat, kode: t.kode, u: 1 })))
       .sort((a, b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : a.u - b.u || urutWaktu(a, b)).forEach(k => {
         const o = k.s || k.t, catat = (g, kg, x) => gerak.push(Object.assign(g, { tokoId: o.tokoId, tanggal: o.tanggal, dibuat: o.dibuat, kg, id: o.id, kode: o.kode, oleh: o.dibuatOleh }, x));
-        if (k.s) return catat(ubahStok(o.tokoId, barangId(o), o.kg), o.kg, { jenis: o.jenis, ket: o.pemasok || o.keterangan });
+        if (k.s) return catat(ubahStok(o.tokoId, barangId(o), o.kg), o.kg, { jenis: o.jenis, ket: [o.pemasok, o.keterangan].filter(Boolean).join(', ') });
         // Nota lama tanpa rincian dianggap berisi satu barang utama
         const nama = (ambil('Pelanggan', o.pelangganId) || {}).nama || '(terhapus)';
         const items = (perItem.get(o.id) || [o]).slice().sort((x, y) => (x.urut || 0) - (y.urut || 0)).map(i => { const bid = barangId(i), g = ubahStok(o.tokoId, bid, -i.kg); catat(g, -i.kg, { jenis: 'JUAL', ket: nama }); return { barangId: bid, namaBarang: (ambil('Barang', bid) || {}).nama || 'Barang utama', md: i.md, isi: i.isi, jrg: i.jrg, kg: i.kg, harga: i.harga, hargaJual: i.hargaJual, fee: i.fee, ttlFee: i.ttlFee, langsung: i.langsung || 0, stokAwal: g.awal, stokAkhir: g.akhir }; });

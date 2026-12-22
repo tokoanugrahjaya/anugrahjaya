@@ -126,6 +126,16 @@
     const im = UI.$('img', s), jalan = () => { document.body.classList.add('cetak-nota'); window.print(); setTimeout(() => document.body.classList.remove('cetak-nota'), 800); };
     im.complete ? jalan() : (im.onload = im.onerror = jalan);
   }
+  async function unduhNota(n) {
+    await skrip('js/vendor/jspdf.umd.min.js'); const x = barisNota(n), L = 80, buat = t => { const d = new jspdf.jsPDF({ unit: 'mm', format: [L, t], compress: true }); return d; }, gb = await ambilLogo();
+    const gambar = d => {
+      let y = 6; const T = (s, o) => { o = o || {}; d.setFont('helvetica', o.b ? 'bold' : 'normal').setFontSize(o.s || 9).setTextColor(20); d.splitTextToSize(String(s), L - 12).forEach(b => { d.text(b, o.c ? L / 2 : 6, y, { align: o.c ? 'center' : 'left' }); y += (o.s || 9) * 0.45; }); }, dua = (a, b, o) => { o = o || {}; d.setFont('helvetica', o.b ? 'bold' : 'normal').setFontSize(o.s || 9).setTextColor(20); const kn = String(b), lb = d.splitTextToSize(String(a), L - 16 - d.getTextWidth(kn)); d.text(kn, L - 6, y, { align: 'right' }); lb.forEach(z => { d.text(z, 6, y); y += (o.s || 9) * 0.47; }); }, garis = () => { d.setLineDashPattern([1, 1], 0).setLineWidth(0.2).line(6, y - 1.5, L - 6, y - 1.5); y += 3; };
+      d.addImage(gb, 'PNG', 24, y, 32, 20.2, 'logo', 'FAST'); y += 25; T(x.t.nama || '', { c: 1, b: 1 }); if (x.t.alamat) T(x.t.alamat, { c: 1, s: 8 }); if (x.t.telepon) T('Telp. ' + x.t.telepon, { c: 1, s: 8 }); y += 1; garis();
+      dua('No. nota', x.kode); dua('Tanggal', x.tgl); dua('Pembeli', n.nama); garis(); x.items.forEach(i => { dua(i.nama, i.jumlah, { b: 1 }); T(i.rinci, { s: 8 }); }); garis(); dua('TOTAL', F.rp(n.hargaJual), { b: 1, s: 11 }); garis();
+      x.b.forEach(b => dua(b[0], F.rp(b[1]))); dua(n.sisa > 0 ? 'Sisa sekarang' : 'Status', n.sisa > 0 ? F.rp(n.sisa) : 'LUNAS'); if (n.lama > 0) { dua('Sisa nota lama', F.rp(n.lama)); dua('Total sisa', F.rp(n.totalSisa), { b: 1 }); } garis(); T('Terima kasih', { c: 1 }); return y + 4;
+    };
+    const d = buat(gambar(buat(400))); gambar(d); unduh(d.output('blob'), ('Nota ' + x.kode + ' ' + n.nama).replace(/[^\w .-]+/g, '-') + '.pdf');
+  }
   function teksNota(n) {
     const x = barisNota(n);
     return [`*${AJ.atur('perusahaan')}* - ${x.t.nama || ''}`, `Nota: ${x.kode}`, x.tgl, '', `Pembeli: ${n.nama}`, ...x.items.map(i => `${i.nama}: ${i.rinci} = ${i.jumlah}`), `*Total: ${F.rp(n.hargaJual)}*`, ...x.b.map(y => `${y[0]}: ${F.rp(y[1])}`), n.sisa > 0 ? `Sisa sekarang: ${F.rp(n.sisa)}` : 'Status: LUNAS', ...(n.lama > 0 ? [`Sisa nota lama: ${F.rp(n.lama)}`, `*Total sisa: ${F.rp(n.totalSisa)}*`] : []), '', 'Terima kasih.'].join('\n');
@@ -134,5 +144,5 @@
     let h = String((AJ.ambil('Pelanggan', n.pelangganId) || {}).telepon || '').replace(/\D/g, ''); if (h.startsWith('0')) h = '62' + h.slice(1); else if (h.startsWith('8')) h = '62' + h;
     window.open('https://wa.me/' + h + '?text=' + encodeURIComponent(teksNota(n)), '_blank', 'noopener');
   }
-  window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, waNota };
+  window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, unduhNota, waNota };
 })();

@@ -70,7 +70,7 @@
   /** Grafik penjualan harian n hari terakhir. */
   function grafikHari(n) {
     const k = AJ.kini(), h = [...Array(n)].map((_, i) => AJ.geser(k, i - n + 1)), v = {}; AJ.notaPeriode(cakup(), h[0], k).forEach(x => { v[x.tanggal] = (v[x.tanggal] || 0) + x.hargaJual; });
-    return UI.grafik({ L: n > 7 && lebar() ? 1240 : 0, nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#00214D', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
+    return UI.grafik({ L: n > 7 && lebar() ? 1240 : 0, nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#06264B', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
   }
   window.Hal = { ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, namaCakup, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
 })();
