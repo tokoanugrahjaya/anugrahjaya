@@ -15,11 +15,11 @@
   const nk = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
   const ns = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 });
   const F = {
-    rp: n => (n < 0 ? '-' : '') + 'Rp' + nf.format(Math.abs(Math.round(n || 0))),
+    rp: n => (n < 0 ? '-' : '') + 'Rp.\u00a0' + nf.format(Math.abs(Math.round(n || 0))),
     kg: n => nk.format(n || 0),
     num: n => ns.format(n || 0),
     ringkas(n) {
-      const a = Math.abs(n), t = n < 0 ? '-' : '', f = (x, s) => t + 'Rp' + x.toLocaleString('id-ID', { maximumFractionDigits: x < 10 ? 2 : 1 }) + ' ' + s;
+      const a = Math.abs(n), t = n < 0 ? '-' : '', f = (x, s) => t + 'Rp.\u00a0' + x.toLocaleString('id-ID', { maximumFractionDigits: x < 10 ? 2 : 1 }) + ' ' + s;
       return a >= 1e12 ? f(a / 1e12, 'T') : a >= 1e9 ? f(a / 1e9, 'M') : a >= 1e6 ? f(a / 1e6, 'jt') : a >= 1e3 ? f(a / 1e3, 'rb') : F.rp(n);
     },
     hari: t => HARI[new Date(t + 'T00:00:00Z').getUTCDay()],

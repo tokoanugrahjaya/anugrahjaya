@@ -81,7 +81,7 @@
   }, true);
   /** Isian tanggal: nilai disimpan tersembunyi, tombolnya membuka kalender aplikasi. */
   const tgl = (nilai, o) => `<span class="isitgl"><input type="hidden" ${o.nama ? `name="${o.nama}"` : ''} ${o.id ? `id="${o.id}"` : ''} ${o.k ? `data-k="${o.k}"` : ''} data-maks="${o.maks || ''}" value="${esc(nilai || '')}"><button type="button" ${o.id ? `id="${o.id}-b"` : ''} data-aksi="kalender" aria-haspopup="dialog" aria-expanded="false" ${o.aria ? `aria-label="${o.aria}"` : ''}>${ikon('harian')}<span>${!nilai ? 'Pilih tanggal' : o.k ? F.tglPdk(nilai) : F.tglPjg(nilai)}</span></button></span>`;
-  const unggah = (ada, atr) => `<label class="unggah">${ikon('masuk')}<span><b>${ada ? 'Ganti foto bukti transfer' : 'Tambah foto bukti transfer'}</b><small>Foto struk atau tangkapan layar</small></span><input type="file" ${atr} accept="image/*"></label>`;
+  const unggah = (ada, atr) => `<label class="unggah">${ikon('input')}<span><b>${ada ? 'Ganti foto bukti transfer' : 'Tambah foto bukti transfer'}</b><small>Foto struk atau tangkapan layar</small></span><input type="file" ${atr} accept="image/*"></label>`;
   const isian = (label, nama, o) => {
     o = o || {};
     if (o.tipe === 'date') return `<label class="isian ${o.kelas || ''}"><span>${label}</span>${tgl(o.nilai, { nama, id: o.id, maks: o.bebas ? '' : AJ.kini() })}</label>`;

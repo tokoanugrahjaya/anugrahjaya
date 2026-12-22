@@ -9,8 +9,8 @@
   const tanpaFee = i => i < 3 && !Hal.lihatFee();       // Md, Fee, TTL Fee dikosongkan bila akun ini tidak berhak melihatnya
   const namaBerkas = l => ((l.kolom ? l.judul + ' AJ ' : 'Laporan Penjualan AJ ') + l.toko + ' ' + l.periode).replace(/[^\w .-]+/g, '-').replace(/\s+/g, ' ');
   function unduh(blob, nama) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
-  const LEBAR = [12, 12, 14, 10, 13, 6, 22, 12, 9, 9, 12, 13, 12, 16, 15, 15, 15, 18, 19, 16];
-  const NF = { uang: '"Rp"#,##0;[Red]-"Rp"#,##0;"Rp" -', kg: '#,##0.0##', num: '#,##0.###', tgl: 'dd/mm/yyyy' };
+  const LEBAR = [13, 13, 20, 10, 13, 6, 22, 12, 9, 9, 12, 13, 13, 21, 21, 21, 21, 21, 21, 21];
+  const NF = { uang: '"Rp. "#,##0;[Red]-"Rp. "#,##0;"Rp. "-', kg: '#,##0.0##', num: '#,##0.###', tgl: 'dd/mm/yyyy' };
 
   /** l: {judul, toko, periode, lembar:[{nama, nota[]}], rekap:[[judul,nilai,jenis]]} */
   async function excel(l) {
@@ -90,7 +90,7 @@
   async function tabelExcel(l) {
     await skrip('js/vendor/exceljs.min.js');
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(l.judul.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: l.kolom.length > 5 ? 'landscape' : 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '4:4' } }), font = { name: 'Poppins', size: 11 }, g = { style: 'thin', color: { argb: 'FFB8C0CC' } }, kotak = { top: g, left: g, bottom: g, right: g };
-    ws.columns = l.kolom.map((k, i) => ({ width: k[1] === 'uang' ? 18 : ANGKA.has(k[1]) || k[1] === 'tgl' ? 14 : Math.min(44, Math.max(k[0].length + 4, 14, ...l.baris.slice(0, 400).map(b => String(b[i] ?? '').length + 3))) }));
+    ws.columns = l.kolom.map((k, i) => ({ width: k[1] === 'uang' ? 21 : ANGKA.has(k[1]) || k[1] === 'tgl' ? 14 : Math.min(44, Math.max(k[0].length + 4, 14, ...l.baris.slice(0, 400).map(b => String(b[i] ?? '').length + 3))) }));
     ws.getRow(1).height = 62; ws.addImage(wb.addImage({ base64: await ambilLogo(), extension: 'png' }), { tl: { col: 0.1, row: 0.06 }, ext: { width: 124, height: 76 } });
     ws.getCell('A2').value = l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'); ws.getCell('A2').font = { name: 'Poppins', size: 14, bold: true, color: { argb: 'FF00214D' } }; ws.getCell('A3').value = l.toko + '  |  ' + l.periode; ws.getCell('A3').font = font;
     const isi = (r, a, tebal, latar) => a.forEach((v, i) => { const c = ws.getRow(r).getCell(i + 1), t = l.kolom[i][1]; c.value = t === 'tgl' && /^\d{4}-/.test(v) ? new Date(v + 'T00:00:00Z') : v; c.font = Object.assign({ bold: !!tebal }, font); c.border = kotak; if (r > 4 && NF[t]) c.numFmt = NF[t]; c.alignment = { horizontal: ANGKA.has(t) ? 'right' : 'left', vertical: 'middle' }; if (latar) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: latar } }; });

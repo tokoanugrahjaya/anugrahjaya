@@ -42,7 +42,7 @@
   const tampil = (k, v) => v === '' || v == null ? '' : k[1] === 'kg' ? F.num(v) + ' Kg' : k[1] === 'tgl' ? F.tglPdk(v) : k[1] === 'uang' ? F.rp(v) : esc(v), satuan = { 'MD per Kg': 'MD ', 'Harga per Kg': 'harga ', 'Fee per Kg': 'fee ', 'Sudah dibayar': 'dibayar ', 'Total belanja': 'belanja ', 'Harga jual': 'jual ' };
 
   /* ---------- SATU HALAMAN LAPORAN: tabel 20 kolom sesuai buku Excel ---------- */
-  const satu = n => (n || 0).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 3 }), rp0 = n => n ? F.rp(n) : '<i class="nol">Rp -</i>';
+  const satu = n => (n || 0).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 3 }), rp0 = n => n ? F.rp(n) : '<i class="nol">Rp. -</i>';
   /** Urutan, nama, dan warna kolom mengikuti buku Excel. w: warna, f: kolom modal/fee, j: ikut dijumlah */
   const K20 = [
     { k: 'md', n: 'MD', f: 1, h: n => F.rp(n.md) }, { k: 'fee', n: 'Fee', f: 1, h: n => F.rp(n.fee), m: n => n.fee < 0 }, { k: 'ttlFee', n: 'Total Fee', f: 1, j: 1, h: n => F.rp(n.ttlFee), m: n => n.ttlFee < 0 },
