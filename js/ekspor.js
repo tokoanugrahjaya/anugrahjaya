@@ -147,14 +147,15 @@
   const bayarKw = b => ({ metode: b.metode, nominal: b.nominal, final: AJ.FINAL.has(b.status) ? 1 : 0 }), umum = o => ({ id: o.id, tanggal: o.tanggal, dibuat: o.dibuat, oleh: o.dibuatOleh, perusahaan: AJ.atur('perusahaan'), wadah: AJ.atur('wadah'), toko: tokoKw(o.tokoId), tautan: tautan(o.kunci) });
   const kuitansiNota = n => Object.assign(umum(n), { jenis: 'NOTA', kode: n.kode === 'Belum terkirim' ? 'MENYUSUL' : n.kode, nama: n.nama, items: n.items.map(i => ({ nama: i.namaBarang, jrg: i.jrg, isi: i.isi, kg: i.kg, harga: i.harga, jumlah: i.hargaJual, langsung: i.langsung || 0 })), total: n.hargaJual, bayar: n.bayar.filter(b => !AJ.GAGAL.has(b.status)).map(bayarKw), sisa: n.sisa, lama: n.lama, totalSisa: n.totalSisa });
   function kuitansiLunas(b) { const c = AJ.hitung().pel.get(b.pelangganId), x = c && c.buku.find(y => y.b && y.b.id === b.id), akhir = x ? x.saldo : 0; return Object.assign(umum(b), { jenis: 'PELUNASAN', kode: '', nama: b.pelanggan, items: [], total: 0, bayar: [bayarKw(b)], sisa: -b.nominal, lama: akhir + b.nominal, totalSisa: akhir }); }
-  async function pdfKuitansi(daftar, per, rangkap) { await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/qrcode.js'); return Kuitansi.pdf(daftar, per, rangkap, await ambilLogo()); }
+  const siapKw = () => window.Kuitansi ? 0 : skrip('js/kuitansi.js');
+  async function pdfKuitansi(daftar, per, rangkap) { await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/qrcode.js'); await siapKw(); return Kuitansi.pdf(daftar, per, rangkap, await ambilLogo()); }
   const cetakKuitansi = async (d, per, r) => bukaCetak(await pdfKuitansi(d, per, r));
-  const unduhKuitansi = async (d, per, r) => { const k = d.map(Kuitansi.rapikan); unduh((await pdfKuitansi(d, per, r)).output('blob'), (k.length > 1 ? 'Kuitansi AJ ' + k.length + ' transaksi ' + AJ.kini() : 'Kuitansi ' + k[0].nomor + ' ' + k[0].nama).replace(/[^\w .-]+/g, '-') + '.pdf'); };
+  const unduhKuitansi = async (d, per, r) => { await siapKw(); const k = d.map(Kuitansi.rapikan); unduh((await pdfKuitansi(d, per, r)).output('blob'), (k.length > 1 ? 'Kuitansi AJ ' + k.length + ' transaksi ' + AJ.kini() : 'Kuitansi ' + k[0].nomor + ' ' + k[0].nama).replace(/[^\w .-]+/g, '-') + '.pdf'); };
   function kirimWa(pelangganId, teks) {
     let h = String((AJ.ambil('Pelanggan', pelangganId) || {}).telepon || '').replace(/\D/g, ''); if (h.startsWith('0')) h = '62' + h.slice(1); else if (h.startsWith('8')) h = '62' + h;
     window.open('https://wa.me/' + h + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
   }
   const waNota = n => kirimWa(n.pelangganId, teksNota(n));
-  function waLunas(b) { const k = Kuitansi.rapikan(kuitansiLunas(b)); kirimWa(b.pelangganId, [`*${k.perusahaan}* - ${k.toko.nama}`, `Pelunasan: ${k.nomor}`, k.tanggalKata, '', `Pelanggan: ${k.nama}`, ...k.rinci.map(x => `${x[0]}: ${F.rp(x[1])}`), `*${k.status}*`, ...(k.tautan ? ['', 'Lihat atau simpan kuitansi:', k.tautan] : []), '', 'Terima kasih.'].join('\n')); }
+  async function waLunas(b) { await siapKw(); const k = Kuitansi.rapikan(kuitansiLunas(b)); kirimWa(b.pelangganId, [`*${k.perusahaan}* - ${k.toko.nama}`, `Pelunasan: ${k.nomor}`, k.tanggalKata, '', `Pelanggan: ${k.nama}`, ...k.rinci.map(x => `${x[0]}: ${F.rp(x[1])}`), `*${k.status}*`, ...(k.tautan ? ['', 'Lihat atau simpan kuitansi:', k.tautan] : []), '', 'Terima kasih.'].join('\n')); }
   window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, unduhNota, waNota, waLunas, kuitansiNota, kuitansiLunas, cetakKuitansi, unduhKuitansi, pdfKuitansi };
 })();

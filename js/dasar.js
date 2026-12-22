@@ -73,14 +73,14 @@
   /** Grafik penjualan harian n hari terakhir. */
   function grafikHari(n) {
     const k = AJ.kini(), h = [...Array(n)].map((_, i) => AJ.geser(k, i - n + 1)), v = {}; AJ.notaPeriode(cakup(), h[0], k).forEach(x => { v[x.tanggal] = (v[x.tanggal] || 0) + x.hargaJual; });
-    return UI.grafik({ bentuk: 'garis', L: n > 7 && lebar() ? 1240 : 0, nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#06264B', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
+    return UI.grafik({ bentuk: 'garis', nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#06264B', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
   }
   /** Warna tetap per toko (urutan cabang), dipilih supaya tetap terbeda oleh mata buta warna. */
   const WARNATOKO = ['#1F5FBF', '#D10A18', '#008F8F', '#B87A00', '#7B3FA0'];
-  function grafikToko(n) {
+  function grafikToko(n, bentuk) {
     const k = AJ.kini(), h = [...Array(n)].map((_, i) => AJ.geser(k, i - n + 1)), v = {}; AJ.notaPeriode('', h[0], k).forEach(x => { const o = v[x.tokoId] || (v[x.tokoId] = {}); o[x.tanggal] = (o[x.tanggal] || 0) + x.hargaJual; });
     const t = cabang(), seri = t.slice(0, t.length > 5 ? 4 : 5).map((x, i) => ({ nama: x.nama, warna: WARNATOKO[i], nilai: h.map(d => (v[x.id] || {})[d] || 0) })); if (t.length > 5) seri.push({ nama: 'Cabang lain', warna: WARNATOKO[4], nilai: h.map(d => t.slice(4).reduce((s, x) => s + ((v[x.id] || {})[d] || 0), 0)) });
-    return UI.grafik({ L: lebar() ? 1240 : 0, nama: 'Grafik batang pendapatan harian per toko, ' + n + ' hari terakhir', label: h.map(d => F.hari(d).slice(0, 3)), judul: h.map(d => F.hari(d) + ', ' + F.tglPjg(d)), seri, jumlah: 1, fmt: F.ringkas, fmtPenuh: F.rp });
+    return UI.grafik({ bentuk, nama: (bentuk ? 'Grafik garis penjualan' : 'Grafik batang pendapatan') + ' per toko, ' + (n > 1 ? n + ' hari terakhir' : 'hari ini'), angka: n === 1, kosong: n === 1 ? 'Belum ada penjualan hari ini.' : '', label: h.map(d => n === 1 ? F.hari(d) + ', ' + F.tglPjg(d) : F.hari(d).slice(0, 3) + ' ' + +d.slice(8)), judul: h.map(d => F.hari(d) + ', ' + F.tglPjg(d)), seri, jumlah: 1, fmt: F.ringkas, fmtPenuh: F.rp });
   }
   window.Hal = { grafikToko, pusatId, sendiri, catat, ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, namaCakup, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
 })();

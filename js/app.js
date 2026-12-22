@@ -283,5 +283,13 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.AJPasang = e; if (S.hal === 'akun' && S.user) gambar(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Mode offline tidak aktif: ' + e.message));
 
-  if (Sesi.data && Sesi.data.token) mulai(); else layarMasuk();
+  /* Dibuka tepat saat versi baru sedang dipasang, halaman bisa lama sementara berkasnya baru. Muat ulang sekali supaya sama. */
+  const VERSI = '2026.12.23.18';
+  function campur() {
+    if (document.documentElement.dataset.versi === VERSI || !navigator.onLine) return false;
+    try { if (sessionStorage.getItem('aj_muat') === VERSI) return false; sessionStorage.setItem('aj_muat', VERSI); } catch (e) { return false; }
+    setTimeout(() => location.reload(), 1500); return true;
+  }
+  if (campur()) $('#app').innerHTML = '<div class="tungguan" role="status"><img src="img/logo.png" alt="ANUGRAH JAYA" width="170" height="104"><p>Memasang versi terbaru…</p><i></i></div>';
+  else if (Sesi.data && Sesi.data.token) mulai(); else layarMasuk();
 })();
