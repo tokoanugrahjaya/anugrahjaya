@@ -88,7 +88,7 @@
     ws.getCell('A2').value = l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'); ws.getCell('A2').font = { name: 'Poppins', size: 14, bold: true, color: { argb: 'FF102C50' } }; ws.getCell('A3').value = l.toko + '  |  ' + l.periode; ws.getCell('A3').font = font;
     const isi = (r, a, tebal, latar) => a.forEach((v, i) => { const c = ws.getRow(r).getCell(i + 1), t = l.kolom[i][1]; c.value = t === 'tgl' && /^\d{4}-/.test(v) ? new Date(v + 'T00:00:00Z') : v; c.font = Object.assign({ bold: !!tebal }, font); c.border = kotak; if (r > 4 && NF[t]) c.numFmt = NF[t]; c.alignment = { horizontal: ANGKA.has(t) ? 'right' : 'left', vertical: 'middle' }; if (latar) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: latar } }; });
     isi(4, l.kolom.map(k => k[0]), 1, 'FFFBEFC9'); l.baris.forEach((b, i) => isi(i + 5, b)); const akhir = l.baris.length + 4;
-    if (l.kaki) { isi(akhir + 1, l.kaki, 1, 'FFFBEFC9'); l.kaki.forEach((v, i) => { if (i && v !== '') { const h = ws.getColumn(i + 1).letter; ws.getRow(akhir + 1).getCell(i + 1).value = { formula: `SUM(${h}5:${h}${akhir})`, result: v }; } }); }
+    if (l.kaki) { isi(akhir + 1, l.kaki, 1, 'FFFBEFC9'); l.kaki.forEach((v, i) => { if (i && v !== '' && !(l.tetap && (i === 1 || i === l.kaki.length - 1))) { const h = ws.getColumn(i + 1).letter; ws.getRow(akhir + 1).getCell(i + 1).value = { formula: `SUM(${h}5:${h}${akhir})`, result: v }; } }); }
     unduh(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namaBerkas(l) + '.xlsx');
   }
   async function tabelPdf(l) {

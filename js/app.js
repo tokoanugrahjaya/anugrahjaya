@@ -2,18 +2,28 @@
 (function () {
   'use strict';
   const { F, ST } = AJ, { $, $$, esc, ikon, isian, badge, toast, sibuk, dialog, tutup, yakin, keAngka, namaToko } = UI, { api, kirimAman, Sesi, Gudang, Antre } = AJApi, S = window.S, H = window.Hal, J = window.Jual;
-  /** Semua menu: [alamat, nama, ikon, keterangan, siapa yang boleh]. */
+  /** Lima kelompok menu + Pengaturan. Isi kelompok tampil sebagai tab di dalam halaman: [alamat, nama, ikon, keterangan, siapa yang boleh]. */
   const P = () => H.pemilik(), GRUP = [
-    ['Dashboard', [['beranda', 'Beranda', 'rumah', 'Ringkasan hari ini']]],
-    ['Operasional', [['input', 'Transaksi Baru', 'kasir', 'Kasir penjualan'], ['data', 'Daftar Penjualan', 'data', 'Semua transaksi dan nota'], ['bayar', 'Uang Masuk', 'bayar', 'Semua pembayaran pelanggan'], ['verifikasi', 'Cek Transfer', 'verifikasi', 'Cocokkan dengan mutasi rekening', () => H.pusat() || H.sa()]]],
-    ['Manajemen', [['stok', 'Stok Barang', 'stok', 'Barang masuk dan riwayat stok'], ['harga', 'Harga dan Modal', 'label', 'Diatur sekali, terisi otomatis', P], ['pelanggan', 'Pelanggan', 'pelanggan', 'Profil dan riwayat pelanggan'], ['piutang', 'Utang Pelanggan', 'utang', 'Yang belum lunas'], ['fee', 'Fee', 'fee', 'Per hari, barang, dan toko', () => H.lihatFee()]]],
-    ['Laporan', [['laporan', 'Laporan Penjualan', 'laporan', 'Excel, PDF, dan cetak'], ['keuangan', 'Laporan Keuangan', 'keuangan', 'Omzet, kas, biaya, dan laba'], ['dashboard', 'Grafik dan Analisis', 'bulanan', 'Perkembangan penjualan dan stok']]],
-    ['Pengaturan', [['toko', 'Manajemen Toko', 'toko', 'Nama, alamat, batas stok', P], ['pengguna', 'Pengguna dan Hak Akses', 'pengguna', 'Akun karyawan', P], ['aktivitas', 'Riwayat Aktivitas', 'aktivitas', 'Siapa mengubah apa', P], ['akun', 'Akun Saya', 'profil', 'Kata sandi dan pasang aplikasi'], ['sistem', 'Pengaturan Sistem', 'atur', 'Perusahaan, rumus, dan kasir', P]]]
+    ['Beranda', 'rumah', [['beranda', 'Beranda', 'rumah', 'Ringkasan usaha']]],
+    ['Penjualan & Kasir', 'kasir', [['input', 'Transaksi Baru', 'input', 'Kasir penjualan'], ['data', 'Riwayat Penjualan', 'data', 'Semua transaksi dan detail nota']]],
+    ['Pembayaran', 'bayar', [['bayar', 'Uang Masuk', 'bayar', 'Uang yang sudah diterima'], ['verifikasi', 'Verifikasi Transfer', 'verifikasi', 'Cocokkan dengan mutasi rekening', () => H.pusat() || H.sa()], ['piutang', 'Pembayaran Piutang', 'utang', 'Pelanggan yang belum lunas'], ['riwayat', 'Riwayat Pembayaran', 'aktivitas', 'Termasuk yang menunggu dan ditolak']]],
+    ['Data Usaha', 'stok', [['harga', 'Barang dan Harga', 'label', 'Harga jual dan modal (MD)'], ['stok', 'Stok Barang', 'stok', 'Barang masuk dan riwayat stok'], ['pelanggan', 'Pelanggan', 'pelanggan', 'Profil dan riwayat pelanggan']]],
+    ['Laporan & Fee', 'bulanan', [['semualaporan', 'Semua laporan', 'bulanan', ''], ['laporan', 'Laporan Penjualan', 'laporan', 'Format 20 kolom, Excel, PDF'], ['keuangan', 'Laporan Keuangan', 'keuangan', 'Omzet, uang masuk, dan biaya'], ['fee', 'Rekap Fee', 'fee', 'Harian, bulanan, per pelanggan', () => H.lihatFee()], ['lappiutang', 'Rekap Piutang', 'utang', 'Sisa tagihan tiap pelanggan'], ['lapuang', 'Penerimaan Uang', 'bayar', 'Tunai, transfer, cek/giro'], ['lapstok', 'Pergerakan Stok', 'stok', 'Stok awal, masuk, keluar, akhir'], ['dashboard', 'Grafik Penjualan', 'tahunan', 'Perkembangan penjualan']]],
+    ['Pengaturan', 'atur', [['semuaatur', 'Semua pengaturan', 'atur', '', P], ['akun', 'Profil Saya', 'profil', 'Kata sandi dan pasang aplikasi'], ['pengguna', 'Pengguna dan Hak Akses', 'pengguna', 'Akun karyawan', P], ['toko', 'Toko', 'toko', 'Nama, alamat, batas stok', P], ['sistem', 'Pengaturan Sistem', 'atur', 'Perusahaan, rumus, dan kasir', P], ['aktivitas', 'Riwayat Aktivitas', 'aktivitas', 'Siapa mengubah apa', P]]]
   ];
-  const grup = () => GRUP.map(([j, a]) => [j, a.filter(x => !x[4] || x[4]())]), menu = () => grup().flatMap(g => g[1]), boleh = h => h === 'lainnya' || menu().some(m => m[0] === h);
+  const grup = () => GRUP.map(([j, i, a]) => [j, i, a.filter(x => !x[4] || x[4]())]), menu = () => grup().flatMap(g => g[2]), boleh = h => menu().some(m => m[0] === h), grupHal = () => grup().find(g => g[2].some(x => x[0] === S.hal));
   // Alamat lama tetap berfungsi
-  const LAMA = { harian: 'laporan', bulanan: 'laporan', tahunan: 'laporan', atur: 'akun' };
-  H.lainnya = () => `<div class="kepala"><div><h1>Menu lainnya</h1></div></div><div class="lainnya">${grup().slice(1).map(([j, a]) => `<section class="papan"><h2>${j}</h2>${a.map(x => `<button data-aksi="buka" data-n="${x[0]}">${ikon(x[2])}<span><b>${x[1]}</b><small>${x[3]}</small></span>${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}${ikon('kanan')}</button>`).join('')}</section>`).join('')}<section class="papan"><h2>${esc(S.user.nama)}</h2><button data-aksi="keluar">${ikon('keluar')}<span><b>Keluar</b><small>${esc(S.user.username)}</small></span></button></section></div>`;
+  const LAMA = { harian: 'laporan', bulanan: 'laporan', tahunan: 'laporan', atur: 'akun', lainnya: 'beranda' };
+  /** Kelompok yang isinya banyak dibuka lewat satu daftar, bukan deretan tab. */
+  const daftarIsi = (j, h) => () => { const g = grup().find(x => x[2].some(y => y[0] === h)); return `<div class="kepala"><div><h1>${j}</h1></div></div><div class="direktori">${g[2].slice(1).map(x => `<a href="#/${x[0]}">${ikon(x[2])}<span><b>${x[1]}</b><small>${x[3]}</small></span>${ikon('kanan')}</a>`).join('')}</div>`; };
+  H.semualaporan = daftarIsi('Laporan & Fee', 'semualaporan'); H.semuaatur = daftarIsi('Pengaturan', 'semuaatur');
+  const lencanaVer = g => g[2].some(x => x[0] === 'verifikasi') ? '<b class="hitung"></b>' : '';
+  /** Tab isi kelompok. Saat mengisi nota di HP, tab hanya tampil di tahap pertama supaya layar tidak penuh. */
+  function tabHal() {
+    const g = grupHal(); if (!g || g[2].length < 2) return ''; const awal = g[2][0][0];
+    if (/^semua/.test(awal)) return S.hal === awal ? '' : `<a class="kembalike" href="#/${awal}">${ikon('kiri')}${g[2][0][1]}</a>`;
+    return `<nav class="tabhal" aria-label="${esc(g[0])}">${g[2].map(x => `<a href="#/${x[0]}" data-m="${x[0]}">${x[1]}${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav>`;
+  }
 
   /* ---------- masuk ---------- */
   function layarMasuk(pesan) {
@@ -42,40 +52,39 @@
   function kerangka() {
     // Pemilik selalu menjadi bagian dari toko pusat (Toko A)
     if (H.pemilik() && !S.user.tokoId) S.user = Object.assign({}, S.user, { tokoId: (AJ.semua('Toko').find(t => t.pusat) || {}).id || '' });
-    S.susunan = menu().map(x => x[0]).join();
+    S.susunan = menu().map(x => x[0]).join(); const gs = grup(), tautan = g => `<a href="#/${g[2][0][0]}" data-g="${esc(g[0])}" title="${esc(g[0])}">${ikon(g[1])}<span>${esc(g[0])}</span>${lencanaVer(g)}</a>`;
     document.body.classList.toggle('mudah', innerWidth <= 767);
     let lp = null; try { lp = localStorage.getItem('aj_lipat'); } catch (e) { /* mode privat */ } document.body.classList.toggle('lipat', lp === null ? innerWidth <= 1180 : lp === '1');
-    const bw = [['beranda', 'Beranda', 'rumah'], ['data', 'Penjualan', 'data'], ['input', 'Jual', 'input'], ['piutang', 'Utang', 'utang'], ['lainnya', 'Lainnya', 'lain']];
-    $('#app').innerHTML = `<a class="lompat" href="#isi" data-aksi="lompat">Langsung ke isi</a><div class="rangka"><nav class="sisi" id="sisi" aria-label="Menu utama"><a class="merek" href="#/beranda"><img src="img/logo.png" alt="ANUGRAH JAYA" width="150" height="95"></a><div class="menu">${grup().map(([j, a]) => `<h2>${j}</h2>${a.map(x => `<a href="#/${x[0]}" data-m="${x[0]}" title="${x[1]}">${ikon(x[2])}<span>${x[1]}</span>${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}`).join('')}</div></nav>
-      <div class="utama"><header class="atas"><button class="mundur" data-aksi="mundur" aria-label="Kembali">${ikon('kiri')}</button><span class="logochip"><img src="img/logo.png" alt="ANUGRAH JAYA" width="54" height="34"></span><button class="btn polos lipatan" data-aksi="lipat" aria-label="Lipat atau buka menu" title="Lipat atau buka menu">${ikon('lipat')}</button><nav id="remah" aria-label="Posisi halaman"></nav><span class="judulatas" id="judulatas"></span>
-      <div class="kanan"><button class="caricepat" data-aksi="cari-cepat" aria-label="Cari">${ikon('cari')}<span>Cari pelanggan, nota, menu</span><kbd>Ctrl K</kbd></button><div id="pilih-toko"></div><button class="btn polos lonceng" data-aksi="lonceng" aria-label="Notifikasi" title="Notifikasi">${ikon('lonceng')}<b id="n-notif"></b></button><div class="profil"><button class="btn polos" data-aksi="menu-profil" aria-haspopup="true" aria-expanded="false" aria-label="Akun ${esc(S.user.nama)}"><i>${esc(S.user.nama.charAt(0).toUpperCase())}</i><span><b>${esc(S.user.nama)}</b><small>${H.ROLE[S.user.role] || 'Petugas Toko'}</small></span>${ikon('bawah')}</button><div class="apungan" hidden>${H.btn('buka', 'Akun Saya', { n: 'akun', i: 'profil', k: 'polos' })}${H.btn('sandi', 'Ganti kata sandi', { i: 'kunci', k: 'polos' })}${H.btn('keluar', 'Keluar', { i: 'keluar', k: 'polos merah' })}</div></div></div></header><div id="status" role="status"></div><main id="isi" tabindex="-1"></main></div>
-      <nav class="bawah" aria-label="Menu cepat">${bw.map(x => `<a href="#/${x[0]}" data-m="${x[0]}" class="${x[0] === 'input' ? 'tengah' : ''}"><i>${ikon(x[2])}</i><span>${x[1]}</span>${x[0] === 'lainnya' && (H.pusat() || H.sa()) ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav></div><aside id="panel" aria-label="Notifikasi"></aside>`;
+    const bw = [['Beranda', 'beranda', 'rumah'], ['Pembayaran', 'bayar', 'bayar'], ['Penjualan & Kasir', 'input', 'input', 'Kasir'], ['Data Usaha', gs[3][2][0][0], 'stok', 'Data'], ['Laporan & Fee', 'semualaporan', 'bulanan', 'Laporan']];
+    $('#app').innerHTML = `<a class="lompat" href="#isi" data-aksi="lompat">Langsung ke isi</a><div class="rangka"><nav class="sisi" id="sisi" aria-label="Menu utama"><a class="merek" href="#/beranda"><img src="img/logo.png" alt="ANUGRAH JAYA" width="150" height="95"></a><div class="menu">${gs.slice(0, 5).map(tautan).join('')}</div><div class="menu kaki">${tautan(gs[5])}</div></nav>
+      <div class="utama"><header class="atas"><button class="btn polos lipatan" data-aksi="lipat" aria-label="Lipat atau buka menu" title="Lipat atau buka menu">${ikon('lipat')}</button><a class="logochip" href="#/beranda" aria-label="Beranda"><img src="img/logo.png" alt="ANUGRAH JAYA" width="54" height="34"></a><div id="pilih-toko"></div>
+      <div class="kanan"><button class="caricepat" data-aksi="cari-cepat" aria-label="Cari">${ikon('cari')}<span>Cari pelanggan atau nota</span><kbd>Ctrl K</kbd></button><button class="btn polos lonceng" data-aksi="lonceng" aria-label="Notifikasi" title="Notifikasi">${ikon('lonceng')}<b id="n-notif"></b></button><div class="profil"><button class="btn polos" data-aksi="menu-profil" aria-haspopup="true" aria-expanded="false" aria-label="Akun ${esc(S.user.nama)}"><i>${esc(S.user.nama.charAt(0).toUpperCase())}</i><span><b>${esc(S.user.nama)}</b><small>${H.ROLE[S.user.role] || 'Petugas Toko'}</small></span>${ikon('bawah')}</button><div class="apungan" hidden>${H.btn('buka', 'Pengaturan', { n: 'akun', i: 'atur', k: 'polos' })}${H.btn('sandi', 'Ganti kata sandi', { i: 'kunci', k: 'polos' })}${H.btn('keluar', 'Keluar', { i: 'keluar', k: 'polos merah' })}</div></div></div></header><div id="status" role="status"></div><main id="isi" tabindex="-1"></main></div>
+      <nav class="bawah" aria-label="Menu cepat">${bw.map(x => `<a href="#/${x[1]}" data-g="${esc(x[0])}" class="${x[1] === 'input' ? 'tengah' : ''}"><i>${ikon(x[2])}</i><span>${x[3] || x[0]}</span>${x[1] === 'bayar' && (H.pusat() || H.sa()) ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav></div><aside id="panel" aria-label="Notifikasi"></aside>`;
   }
   function rute() {
     if (!S.user) return;
     let h = location.hash.replace(/^#\/?/, ''); if (LAMA[h]) { if (h !== 'atur') { S.isiLap = 'penjualan'; S.lap.jenis = h; } h = LAMA[h]; history.replaceState(null, '', '#/' + h); }
     if (!boleh(h)) { h = 'beranda'; history.replaceState(null, '', '#/' + h); }
     if (h === 'input' && S.draf && S.draf.selesai) S.draf = null;
-    S.hal = h; if (P() && (h === 'aktivitas' || (h === 'beranda' && Date.now() - (S.auditJam || 0) > 60000))) muatAudit();
+    if (h !== S.hal) S.saringBuka = false; S.hal = h; if (P() && (h === 'aktivitas' || (h === 'beranda' && Date.now() - (S.auditJam || 0) > 60000))) muatAudit();
     $('#panel').className = ''; tutupProfil(); gambar(); $('#isi').scrollTop = 0; scrollTo(0, 0);
   }
   function gambar() {
     if (!S.user || !$('#isi')) return; if (!boleh(S.hal)) return rute();
     const f = document.activeElement, id = f && f.id, kunci = f && f.name && f.form && f.form.id, pos = f && 'selectionStart' in f ? (() => { try { return [f.selectionStart, f.selectionEnd]; } catch (e) { return null; } })() : null;
     const gl = $$('#isi [data-gulir]').map(e => [e.dataset.gulir, e.scrollLeft]);
-    $('#isi').innerHTML = H[S.hal]();
+    $('#isi').innerHTML = tabHal() + H[S.hal]();
     gl.forEach(([k, x]) => { const e = $(`[data-gulir="${k}"]`); if (e) e.scrollLeft = x; });
     const b = id ? document.getElementById(id) : kunci ? $(`#${kunci} [name="${f.name}"]`) : null; if (b && !$('#lapis').innerHTML) { b.focus({ preventScroll: true }); if (pos && pos[0] !== null) try { b.setSelectionRange(...pos); } catch (e) { /* tipe tanggal */ } }
     $$('[data-m]').forEach(a => { a.classList.toggle('on', a.dataset.m === S.hal); a.dataset.m === S.hal ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    const g = grupHal(); $$('[data-g]').forEach(a => { const on = a.dataset.g === g[0]; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
+    const at = $('.tabhal .on'); if (at) at.parentElement.scrollLeft = at.offsetLeft - 40;
     const milik = S.user.tokoId, nt = H.sa() ? (S.toko ? namaToko(S.toko) : 'Semua toko') : namaToko(milik);
     $('#pilih-toko').innerHTML = P() ? `<label class="toko">${ikon('toko')}<select id="s-toko" aria-label="Toko yang ditampilkan">${H.daftarToko(true).map(t => `<option value="${t.id}" ${t.id === (H.sa() ? S.toko : milik) ? 'selected' : ''}>${esc(t.nama)}${t.aktif ? '' : ' (nonaktif)'}</option>`).join('')}<option value="" ${H.sa() && !S.toko ? 'selected' : ''}>Semua toko</option></select></label>` : `<span class="toko">${ikon('toko')}${esc(nt)}</span>`;
     if (S.hal === 'input') { J.simpanDraf(); if (S.pulih) { S.pulih = 0; toast('Penjualan yang tadi belum selesai dibuka kembali.', 'info'); } }
     // Judul di bilah atas (HP) dan mode layar penuh saat berjualan
-    const g = grup().find(x => x[1].some(y => y[0] === S.hal)), nama = S.hal === 'lainnya' ? 'Menu Lainnya' : g[1].find(y => y[0] === S.hal)[1], utama = ['beranda', 'data', 'piutang', 'lainnya'].includes(S.hal), jual = S.hal === 'input' && !(S.draf && S.draf.selesai);
-    document.body.classList.toggle('mode-jual', jual); document.body.classList.toggle('sub', !utama); document.body.classList.toggle('satutoko', !(H.sa() && !S.toko)); document.body.dataset.hal = S.hal;
-    $('#judulatas').innerHTML = `<b>${S.hal === 'beranda' ? esc(nt) : nama}</b>${S.hal === 'beranda' ? '' : `<small>${esc(nt)}</small>`}`;
-    $('#remah').innerHTML = S.hal === 'beranda' || !g ? `<b aria-current="page">${nama}</b>` : `<a href="#/beranda">Beranda</a>${ikon('kanan')}<span>${g[0]}</span>${ikon('kanan')}<b aria-current="page">${nama}</b>`;
-    if (!$(`.bawah [data-m="${S.hal}"]`)) $('.bawah [data-m=lainnya]').classList.add('on');
+    const nama = g[2].find(y => y[0] === S.hal)[1], jual = S.hal === 'input' && !(S.draf && S.draf.selesai);
+    document.body.classList.toggle('mode-jual', jual); document.body.classList.toggle('satutoko', !(H.sa() && !S.toko)); document.body.dataset.hal = S.hal;
     lencana(); document.title = nama + ' | ANUGRAH JAYA';
   }
   function tutupProfil() { const e = $('.apungan'); if (e && !e.hidden) { e.hidden = true; $('.profil>.btn').setAttribute('aria-expanded', 'false'); } }
@@ -124,6 +133,8 @@
     if (f.transaksiId) f.transaksiId.onchange = () => { f.nominal.value = UI.isiUang(tag.find(t => t[0] === f.transaksiId.value)[2]); };
     $$('[name=metode]', f).forEach(r => { r.onchange = () => { $$('[data-mt]', f).forEach(e => { e.hidden = !e.dataset.mt.split(' ').includes(f.metode.value); }); $('[name=referensi]', f).closest('label').firstElementChild.textContent = f.metode.value === 'GIRO' ? 'Nomor cek/giro' : 'Nomor referensi'; }; });
   }
+  /** Berat bersih satu jerigen, dipakai kasir untuk mengisi Isi (Kg) otomatis. */
+  function formJerigen(fokus) { dialog('Isi satu jerigen (Kg)', `<form id="f-jerigen"><p>Berapa kilogram isi bersih satu jerigen? Cukup diisi sekali, berlaku untuk semua toko.</p><div class="isian3">${[5, 18, 20].map(k => isian(`Jerigen ${k}L (Kg)`, 'isi' + k, { angka: 'num', nilai: UI.isiNum(+AJ.atur('isi' + k)), contoh: '0', fokus: String(k) === String(fokus) })).join('')}</div><p class="redup">Liter tidak sama dengan kilogram. Pakai angka yang biasa Anda catat di buku.</p><footer><button type="button" class="btn" data-aksi="tutup">Batal</button><button class="btn utama">Simpan</button></footer></form>`); }
   /** Tambah pelanggan dari layar jual: setelah tersimpan, langsung terpilih di nota. */
   function formPelanggan(nama, tokoId, selesai) { if (!tokoId) return toast('Pilih toko dulu.', 'gagal'); dialog('Tambah pelanggan baru', `<form id="f-pel" data-toko="${tokoId}">${isian('Nama', 'nama', { nilai: nama, wajib: 1, fokus: 1, maks: 80 })}${isian('Telepon (untuk kirim nota WhatsApp)', 'telepon', { maks: 30, tipe: 'tel' })}${isian('Alamat', 'alamat', { maks: 200 })}${isian('Sisa nota lama awal', 'saldoAwal', { angka: 'uang', awal: 'Rp', contoh: '0', ket: 'Utang dari pembukuan lama. Kosongkan bila tidak ada.' })}<footer><button type="button" class="btn" data-aksi="tutup">Batal</button><button class="btn utama">Simpan pelanggan</button></footer></form>`); $('#f-pel').addEventListener('submit', e => selesai(e.target.nama.value.trim())); }
   const kirim = (aksi, d, ok) => api(aksi, d).then(r => { if (ok) toast(ok); return r; });
@@ -134,20 +145,25 @@
   async function muatAudit() { S.auditJam = Date.now(); try { S.audit = (await api('audit.daftar')).audit; } catch (e) { S.auditJam = 0; if (S.hal === 'aktivitas') { S.audit = S.audit || []; toast(e.message, 'gagal'); } } if (S.user && (S.hal === 'aktivitas' || S.hal === 'beranda') && !UI.apung()) gambar(); }
   const tampilSandi = (u, s) => dialog('Kata sandi sementara', `<p>Berikan ke pengguna <b>${esc(u)}</b>. Hanya tampil sekali dan wajib diganti saat login pertama.</p><p class="kode">${esc(s)}</p><footer><button class="btn" data-aksi="salin" data-n="${esc(s)}">Salin</button><button class="btn utama" data-aksi="tutup">Selesai</button></footer>`);
   const pilihToko = () => H.sa() ? isian('Toko', 'tokoId', { pilih: H.daftarToko().map(t => [t.id, t.nama]), nilai: S.toko, wajib: 1 }) : '';
-  const keFilter = () => ({ dash: S.dash, data: S.data, lap: S.lap, byr: S.byr, piu: S.piu, ver: S.ver, stk: S.stk, fee: S.fee, keu: S.keu, plg: S.plg });
-  const filterHal = () => ({ data: S.data, bayar: S.byr, piutang: S.piu, verifikasi: S.ver, stok: S.stk, fee: S.fee, pelanggan: S.plg }[S.hal]);
+  const keFilter = () => ({ dash: S.dash, data: S.data, lap: S.lap, byr: S.byr, piu: S.piu, ver: S.ver, stk: S.stk, fee: S.fee, keu: S.keu, plg: S.plg, brg: S.brg });
+  const filterHal = () => ({ data: S.data, bayar: S.byr, riwayat: S.byr, piutang: S.piu, verifikasi: S.ver, stok: S.stk, fee: S.fee, pelanggan: S.plg }[S.hal]);
 
   /* ---------- tindakan tombol ---------- */
   const A = {
-    mundur() { if (S.hal === 'input' && S.draf && !S.draf.selesai && S.draf.tahap > 1) return J.aksi.tahap({ dataset: { n: S.draf.tahap - 1 } }); if (S.hal === 'input' && S.draf && S.draf.ubah) return J.aksi['batal-ubah'](); location.hash = S.hal === 'input' ? '#/beranda' : '#/lainnya'; },
-    rentang(el) { const f = filterHal(); f.dari = el.dataset.dari; f.sampai = el.dataset.sampai; f.n = 1; gambar(); },
     'buka-saring'() { S.saringBuka = !S.saringBuka; gambar(); if (S.saringBuka && $('#s-cari')) $('#s-cari').focus(); },
-    tampil(el) { (S.hal === 'laporan' ? S.lap : S.data).tampil = el.dataset.n; gambar(); },
+    tampil(el) { S.lap.tampil = el.dataset.n; gambar(); },
     lipat() { const l = document.body.classList.toggle('lipat'); try { localStorage.setItem('aj_lipat', l ? '1' : '0'); } catch (e) { /* mode privat */ } },
     lompat(el, e) { e.preventDefault(); $('#isi').focus(); },
     'menu-profil'(el) { const m = $('.apungan'), b = m.hidden; m.hidden = !b; el.setAttribute('aria-expanded', b); if (b) $('button', m).focus(); },
     'cari-cepat'() { dialog('Cari', `<label class="cariq">${ikon('cari')}<input id="q-cepat" type="text" autocomplete="off" autofocus placeholder="Nama pelanggan, nomor transaksi, barang, atau menu" role="combobox" aria-expanded="true" aria-controls="hasil-q" aria-label="Cari"></label><div id="hasil-q" class="hasilq" role="listbox" aria-label="Hasil">${H.hasilCari('', menu())}</div>`); $('#q-cepat').oninput = e => { $('#hasil-q').innerHTML = H.hasilCari(e.target.value, menu()); }; },
-    kpi(el) { const n = el.dataset.n, t = AJ.kini(), f = { data: S.data, bayar: S.byr, fee: S.fee }[n]; if (f) { f.dari = f.sampai = t; f.n = 1; if ('cari' in f) f.cari = ''; if ('status' in f) f.status = ''; } location.hash = '#/' + n; },
+    kpi(el) {
+      const n = el.dataset.n, t = AJ.kini(), f = { data: S.data, bayar: S.byr, fee: S.fee }[n];
+      if (f) { f.sampai = t; f.dari = S.ber === 'bulan' ? t.slice(0, 8) + '01' : S.ber === 'tahun' ? t.slice(0, 5) + '01-01' : t; f.n = 1; if ('cari' in f) f.cari = ''; if ('status' in f) f.status = ''; if ('metode' in f) f.metode = ''; if (n === 'fee') f.v = 'detail'; } location.hash = '#/' + n;
+    },
+    ber(el) { S.ber = el.dataset.n; gambar(); },
+    'fee-v'(el) { const f = S.fee, t = AJ.kini(); f.v = el.dataset.n; if (f.v === 'bulanan' && f.dari.slice(0, 7) === f.sampai.slice(0, 7)) { f.dari = t.slice(0, 5) + '01-01'; f.sampai = t; } gambar(); },
+    'fee-hari'(el) { S.fee.dari = S.fee.sampai = el.dataset.n; S.fee.v = 'detail'; gambar(); scrollTo(0, 0); },
+    'isi-jerigen'(el) { formJerigen(el.dataset.n); },
     profil(el) { const id = AJApi.Antre.peta[el.dataset.id] || el.dataset.id, c = AJ.hitung().pel.get(id); if (!c) return tutup(); dialog(c.p.nama, H.profil(id), { lebar: 1, buka: () => A.profil(el) }); },
     'jenis-lap'(el) { S.isiLap = el.dataset.n; gambar(); }, 'keu-mode'(el) { S.keu.mode = el.dataset.n; gambar(); },
     'lap-pelanggan'(el) { S.isiLap = 'penjualan'; Object.assign(S.lap, { jenis: 'pelanggan', pel: el.dataset.id, dari: AJ.kini().slice(0, 4) + '-01-01', sampai: AJ.kini() }); tutup(); if (S.hal === 'laporan') gambar(); else location.hash = '#/laporan'; },
@@ -232,17 +248,18 @@
     'f-harga': f => J.simpanHarga(f),
     async 'f-barang'(f) { await kirim('barang.simpan', { id: f.dataset.id, nama: f.nama.value, harga: keAngka(f.harga.value), md: keAngka(f.md.value), isi: keAngka(f.isi.value), kode: f.kode.value, stokMin: keAngka(f.stokMin.value), aktif: f.aktif.checked ? 1 : 0 }, 'Barang disimpan.'); tutup(); },
     async 'f-biaya'(f) { await kirimLuring('biaya.simpan', { cid: f.dataset.cid, tokoId: f.tokoId && f.tokoId.value, tanggal: f.tanggal.value, kategori: f.kategori.value, nominal: keAngka(f.nominal.value), keterangan: f.keterangan.value }, 'Biaya dicatat.'); tutup(); },
+    async 'f-jerigen'(f) { const d = {}; [5, 18, 20].forEach(k => { const v = keAngka(f['isi' + k].value); d['isi' + k] = v ? String(v) : ''; }); await kirim('atur.simpan', d, 'Isi jerigen disimpan.'); tutup(); J.pakaiKap(); },
     async 'f-toko'(f) { await kirim('toko.simpan', { id: f.dataset.id, kode: f.kode.value, nama: f.nama.value, alamat: f.alamat.value, telepon: f.telepon.value, stokMin: keAngka(f.stokMin.value), aktif: !f.aktif || f.aktif.checked ? 1 : 0 }, 'Toko disimpan.'); tutup(); },
     async 'f-user'(f) { const n = f.username.value, r = await api('user.simpan', { id: f.dataset.id, nama: f.nama.value, username: n, role: f.role.value, tokoId: f.tokoId.value, aktif: f.aktif.checked ? 1 : 0 }); if (r.sandi) tampilSandi(n, r.sandi); else { tutup(); toast('Pengguna disimpan.'); } },
     async 'f-atur'(f) { const r = await api('atur.simpan', { perusahaan: f.perusahaan.value, rekening: f.rekening.value, modeFee: f.modeFee.value, stokMinus: f.stokMinus.checked ? '1' : '0', wadah: f.wadah.value.trim(), tempoPiutang: String(keAngka(f.tempoPiutang.value)), feeKaryawan: f.feeKaryawan.checked ? '1' : '0', terapkan: f.terapkan.checked }); toast('Pengaturan disimpan.' + (r.dihitungUlang ? ' ' + r.dihitungUlang + ' transaksi dihitung ulang.' : '')); }
   };
 
-  Object.assign(A, J.aksi); J.pasang({ gambar, formPelanggan });
+  Object.assign(A, J.aksi); J.pasang({ gambar, formPelanggan, formJerigen });
 
   /* ---------- peristiwa ---------- */
   document.addEventListener('click', e => { const el = e.target.closest('[data-aksi]'); if (el && !el.disabled && A[el.dataset.aksi]) A[el.dataset.aksi](el, e); });
   // Menekan menu halaman yang sedang terbuka = mulai lagi dari awal halaman itu
-  document.addEventListener('click', e => { const m = e.target.closest('a[data-m]'); if (m && m.dataset.m === 'input') tinggalkanUbah(); if (m && location.hash === m.getAttribute('href')) rute(); });
+  document.addEventListener('click', e => { const m = e.target.closest('a[href^="#/"]'); if (m && m.getAttribute('href') === '#/input') tinggalkanUbah(); if (m && location.hash === m.getAttribute('href')) rute(); });
   document.addEventListener('click', e => { if (!e.target.closest('.profil')) tutupProfil(); });
   document.addEventListener('submit', e => { if (!K[e.target.id]) return; e.preventDefault(); sibuk(e.submitter || $('button:not([type=button])', e.target), () => K[e.target.id](e.target, e.submitter)); });
   document.addEventListener('keydown', e => {
@@ -254,7 +271,7 @@
       if ((e.key === 'F8' || e.key === 'F9') && S.hal === 'input') { e.preventDefault(); if (!e.repeat) tekan(dlg ? '#f-yakin footer .btn:last-child' : e.key === 'F9' ? '#f-jual [name=cetak]' : '#f-jual .aksijual .btn.utama'); return; }
     }
     if (e.key === 'Escape') { tutupProfil(); if ($('#lapis .btn.polos[data-aksi=tutup]')) tutup(); else if ($('#panel') && $('#panel').className) $('#panel').className = ''; }
-    if (e.key === 'Enter' && e.target.matches('tr[data-aksi]')) lihatNota(e.target.dataset.id);
+    if (e.key === 'Enter' && e.target.matches('tr[data-aksi]')) e.target.click();
     if (e.key === 'Tab' && $('#lapis .dialog')) { const a = $$('#lapis button, #lapis input, #lapis select, #lapis textarea').filter(x => !x.disabled && x.offsetParent); const i = a.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); a[a.length - 1].focus(); } else if (!e.shiftKey && i === a.length - 1) { e.preventDefault(); a[0].focus(); } }
   });
   let tunda;
@@ -267,6 +284,8 @@
   document.addEventListener('change', async e => {
     const el = e.target;
     if (el.id === 's-toko') { S.kelola = el.value !== S.user.tokoId; S.toko = S.kelola ? el.value : ''; S.data.toko = ''; Object.values(keFilter()).forEach(f => { if (f.n) f.n = 1; }); return gambar(); }
+    if (el.id === 's-per') { const f = filterHal(), t = AJ.kini(), bl = AJ.geser(t.slice(0, 8) + '01', -1), p = { hari: [t, t], 7: [AJ.geser(t, -6), t], bulan: [t.slice(0, 8) + '01', t], lalu: [bl.slice(0, 8) + '01', bl], tahun: [t.slice(0, 5) + '01-01', t] }[el.value]; if (p) { [f.dari, f.sampai] = p; f.n = 1; S.saringBuka = false; } else S.saringBuka = true; return gambar(); }
+    if (el.id === 's-jenis') { S.lap.jenis = el.value; return gambar(); } if (el.id === 's-isilap') { S.isiLap = el.value; return gambar(); } if (el.id === 's-keu') { S.keu.mode = el.value; return gambar(); }
     if (el.name === 'bukti' && el.type === 'file') { const l = el.closest('.unggah'), f = el.files[0]; l.classList.toggle('ada', !!f); if (f) { $('b', l).textContent = 'Foto siap dikirim'; $('small', l).textContent = f.name; } return; }
     if (el.id === 'j-bukti') { try { S.draf.bukti = el.files[0] ? await UI.kecilkan(el.files[0]) : ''; gambar(); } catch (x) { el.value = ''; S.draf.bukti = ''; toast(x.message, 'gagal'); } return; }
     if (el.name === 'tokoId' && el.form && el.form.id === 'f-jual') { S.draf = Object.assign(J.drafBaru({ tokoId: el.value }), { nama: S.draf.nama, tanggal: S.draf.tanggal }); return gambar(); }

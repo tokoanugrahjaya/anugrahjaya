@@ -75,7 +75,7 @@
       else if (x.aksi === 'stok.simpan') taruh('Stok', Object.assign({}, u, { id, tanggal: d.tanggal, jenis: d.jenis, kg: d.kg, barangId: d.barangId, keterangan: (d.keterangan || '') + ' (belum terkirim)' }));
     });
   }
-  const PATUR = { perusahaan: 'ANUGRAH JAYA', alamat: '', telepon: '', rekening: '', modeFee: 'KG', stokMinus: '0', wadah: 'Jrg', feeKaryawan: '1', tempoPiutang: '30' };
+  const PATUR = { perusahaan: 'ANUGRAH JAYA', alamat: '', telepon: '', rekening: '', modeFee: 'KG', stokMinus: '0', wadah: 'Jrg', isi5: '', isi18: '', isi20: '', feeKaryawan: '1', tempoPiutang: '30' };
   const atur = k => (ambil('Pengaturan', k) || {}).nilai ?? PATUR[k];
 
   /* ---------- rumus nota: harus sama dengan hitungNota_ di Kode.gs ---------- */

@@ -33,7 +33,7 @@
     o = o || {}; const KL = Hal.lihatFee() ? KOLOM : KOLOM.slice(3);
     const r = AJ.rekapNota(o.semua || a), mulai = o.mulai ? o.semua.slice(0, o.mulai).reduce((s, n) => s + n.items.length, 0) : 0, brg = AJ.banyakBarang();
     if (!a.length) return kosong(o.kosong || 'Belum ada penjualan pada periode ini.', o.ajak);
-    return `<div class="tabel" data-gulir="nota"><table class="nota"><thead><tr>${KL.map(k => `<th class="${k.t}">${k.k}</th>`).join('')}${brg ? '<th>Barang</th>' : ''}${o.toko ? '<th>Toko</th>' : ''}<th>Kode</th><th>Status</th></tr></thead><tbody>${a.flatMap(AJ.barisNota).map((n, i) =>
+    return `<div class="tabel" tabindex="0" data-gulir="nota"><table class="nota"><thead><tr>${KL.map(k => `<th class="${k.t}">${k.k}</th>`).join('')}${brg ? '<th>Barang</th>' : ''}${o.toko ? '<th>Toko</th>' : ''}<th>Kode</th><th>Status</th></tr></thead><tbody>${a.flatMap(AJ.barisNota).map((n, i) =>
       `<tr data-aksi="nota" data-id="${n.id}" tabindex="0">${KL.map(k => {
         const v = k.v(n, i + mulai), kc = k.kecil && k.kecil(n);
         return `<td class="${k.t}${k.k === 'Total Sisa' && v > 0 ? ' utang' : ''}">${esc(fmt(k.t, v))}${kc ? `<small title="Belum dihitung sebagai pembayaran">menunggu ${F.rp(kc)}</small>` : ''}</td>`;
@@ -49,7 +49,7 @@
   const namaToko = id => (AJ.ambil('Toko', id) || {}).nama || '-';
   const kosong = (t, ajak) => `<div class="kosong"><p>${esc(t)}</p>${ajak || ''}</div>`;
   const tabel = (kepala, baris, o) => baris.length
-    ? `<div class="tabel${o && o.kartu ? ' kartuhp' : ''}" data-gulir="${(o && o.id) || 't'}"><table><thead><tr>${kepala.map(k => `<th class="${k[1] || ''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${baris.map(b => `<tr${b.attr || ''}>${b.sel.map((s, i) => `<td class="${kepala[i][1] || ''}" data-l="${kepala[i][0]}">${s}</td>`).join('')}</tr>`).join('')}</tbody>${o && o.kaki ? `<tfoot><tr>${o.kaki.map((s, i) => `<td class="${kepala[i][1] || ''}" data-l="${kepala[i][0]}">${s}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`
+    ? `<div class="tabel${o && o.kartu ? ' kartuhp' : ''}" tabindex="0" data-gulir="${(o && o.id) || 't'}"><table><thead><tr>${kepala.map(k => `<th class="${k[1] || ''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${baris.map(b => `<tr${b.attr || ''}>${b.sel.map((s, i) => `<td class="${kepala[i][1] || ''}" data-l="${kepala[i][0]}">${s}</td>`).join('')}</tr>`).join('')}</tbody>${o && o.kaki ? `<tfoot><tr>${o.kaki.map((s, i) => `<td class="${kepala[i][1] || ''}" data-l="${kepala[i][0]}">${s}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`
     : kosong((o && o.kosong) || 'Belum ada data.', o && o.ajak);
   const kartu = (judul, nilai, o) => { o = o || {}; return `<div class="stat ${o.kelas || ''}"><span>${esc(judul)}</span><b title="${esc(o.penuh || nilai)}">${esc(nilai)}</b>${o.ket ? `<small>${esc(o.ket)}</small>` : ''}</div>`; };
   const PER = 50;
