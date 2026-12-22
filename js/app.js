@@ -41,7 +41,7 @@
     S.susunan = susunan(); document.body.classList.toggle('pusat', H.pusat()); document.body.classList.toggle('latihan', !!S.user.latihan);
     $('#app').innerHTML = `<a class="lompat" href="#isi" data-aksi="lompat">Langsung ke isi</a>${S.user.latihan ? `<div class="pitalatih">${ikon('latihan')}<span>Mode latihan, tidak masuk pembukuan</span><button type="button" data-aksi="latihan-keluar">Keluar</button></div>` : ''}
       <header class="atas"><a class="merek" href="#/${NAV()[0][0]}" aria-label="Halaman awal"><img src="img/logo.png" alt="ANUGRAH JAYA" width="64" height="40"></a>${H.sa() ? `<div class="tukar" role="group" aria-label="Tampilan"><button type="button" data-aksi="mode" data-n="toko" aria-pressed="${!H.pusat()}">${esc(namaToko(H.unit()))}</button><button type="button" data-aksi="mode" data-n="pusat" aria-pressed="${H.pusat()}">Semua cabang<b class="hitung"></b></button></div>` : `<p class="tempat"><b>${esc(namaToko(H.unit()))}</b><small>${esc(S.user.nama)}, ${H.ROLE[S.user.role] || 'Admin Cabang'}</small></p>`}
-      <nav class="navatas" aria-label="Menu utama">${NAV().map(x => `<a href="#/${x[0]}" data-nav="${x[0]}">${x[1]}${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav><button type="button" class="kotakik lonceng" data-aksi="lonceng" aria-label="Notifikasi">${ikon('lonceng')}<b id="n-notif"></b></button></header>
+      <nav class="navatas" aria-label="Menu utama">${NAV().map(x => `<a href="#/${x[0]}" data-nav="${x[0]}">${x[1]}${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav><button type="button" class="carib" data-aksi="cari">${ikon('cari')}<span>Cari pelanggan atau nota</span></button><button type="button" class="kotakik lonceng" data-aksi="lonceng" aria-label="Notifikasi">${ikon('lonceng')}<b id="n-notif"></b></button><a class="avatar" href="#/akun" aria-label="Akun saya, ${esc(S.user.nama)}" title="${esc(S.user.nama)}">${esc(S.user.nama.charAt(0).toUpperCase())}</a></header>
       <div id="status" role="status"></div><main id="isi" tabindex="-1"></main>
       <nav class="navbawah" aria-label="Menu utama">${NAV().map(x => `<a href="#/${x[0]}" data-nav="${x[0]}">${ikon(x[2])}<span>${x[1]}</span>${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav>`;
   }
@@ -123,7 +123,13 @@
   const el0 = () => (AJ.semua('Barang').find(b => b.aktif) || {}).id || '';
 
   /* ---------- tindakan tombol ---------- */
+  function hasilCari(q) {
+    q = q.trim().toLowerCase(); if (!q) return '<p class="redup">Ketik nama pelanggan atau nomor nota.</p>'; const tk = H.cakup(), h = AJ.hitung();
+    const p = [...h.pel.values()].filter(c => AJ.cocokToko(tk)(c.p) && c.p.nama.toLowerCase().includes(q)).slice(0, 6), n = h.nota.filter(x => AJ.cocokToko(tk)(x) && (x.kode + ' ' + x.nama).toLowerCase().includes(q)).slice(-6).reverse();
+    return (p.length ? '<h3>Pelanggan</h3>' + H.daftar(p.map(c => H.baris({ href: 'pelanggan/' + c.p.id, ikon: 'pelanggan', atas: esc(c.p.nama), bawah: c.nota + ' nota', kanan: F.rp(Math.max(0, c.jalan)), ket: 'total sisa' }))) : '') + (n.length ? '<h3>Nota</h3>' + H.daftar(n.map(H.kartuNota)) : '') || '<p class="redup">Tidak ada yang cocok.</p>';
+  }
   const A = {
+    cari() { dialog('Cari', `<div class="cepat"><label class="cari">${ikon('cari')}<input type="search" id="q-cepat" autofocus autocomplete="off" placeholder="Nama pelanggan atau nomor nota" aria-label="Nama pelanggan atau nomor nota"></label><div id="q-hasil" aria-live="polite">${hasilCari('')}</div></div>`); $('#q-cepat').oninput = e => { $('#q-hasil').innerHTML = hasilCari(e.target.value); }; },
     tutup, ulang: mulai, 'tutup-tirai'(el, e) { if (e.target === el && !$('#lapis form')) tutup(); }, lompat(el, e) { e.preventDefault(); $('#isi').focus(); },
     intip(el) { const i = $('input', el.parentElement), l = i.type === 'password'; i.type = l ? 'text' : 'password'; el.innerHTML = ikon(l ? 'matatutup' : 'mata'); el.setAttribute('aria-pressed', l); el.setAttribute('aria-label', l ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'); i.focus(); },
     kalender(el) { UI.kalender(el); }, sandi() { formSandi(false); }, lonceng: lembarNotif,
@@ -218,6 +224,7 @@
   document.addEventListener('click', e => { const m = e.target.closest('a[href^="#/"]'); if (!m) return; if (H.pusat() && m.dataset.nav) S.cab = ''; if (m.getAttribute('href') === '#/kasir' && S.draf && (S.draf.ubah || S.draf.selesai)) S.draf = null; if (location.hash === m.getAttribute('href')) { S.cari = ''; S.n = 1; rute(); } });
   document.addEventListener('submit', e => { const k = e.target.dataset.form || e.target.id; if (!K[k]) return; e.preventDefault(); sibuk(e.submitter || $('button:not([type=button])', e.target), () => K[k](e.target)); });
   document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.user && $('#isi') && !$('#lapis').innerHTML) { e.preventDefault(); A.cari(); return; }
     if (e.key === 'Escape' && $('#lapis [data-aksi=tutup]')) tutup();
     if (e.key === 'Enter' && e.target.matches('tr[data-aksi]')) e.target.click();
     // Enter di kasir pindah ke isian berikutnya, tidak langsung menyimpan
@@ -247,6 +254,7 @@
     if (UI.dialog.buka) { const y = ($('#lapis .isi') || {}).scrollTop; UI.dialog.buka(); if ($('#lapis .isi')) $('#lapis .isi').scrollTop = y; }
     e.detail.notif.filter(n => !n.dibacaOleh).slice(0, 2).forEach(n => toast(n.pesan, { MASUK: 'ok', BELUM: 'gagal' }[n.jenis] || 'info', () => bukaNotif(n)));
   });
+  matchMedia('(min-width:1024px)').addEventListener('change', () => { if (S.user && !UI.apung()) gambar(); });
   addEventListener('aj:sesi', e => { const n = Antre.daftar().length; Sesi.simpan(null); AJ.kosongkan(); S.hal = ''; layarMasuk(e.detail + (n ? ` ${n} catatan yang belum terkirim tetap aman dan dikirim setelah Anda masuk lagi.` : '')); });
   addEventListener('aj:apung', () => { if (S.tertunda) { S.tertunda = 0; if (S.user) gambar(); } });
   addEventListener('aj:status', () => { if (S.user) status(); });

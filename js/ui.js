@@ -55,7 +55,7 @@
     });
   }
   function toast(t, jenis, aksi) {
-    if (matchMedia('(max-width:859px)').matches) $('#toast').innerHTML = '';      // HP: satu pesan saja supaya layar tidak tertutup
+    if (matchMedia('(max-width:1023px)').matches) $('#toast').innerHTML = '';      // HP: satu pesan saja supaya layar tidak tertutup
     const e = document.createElement('div'); e.className = 'roti ' + (jenis || 'ok'); e.textContent = t;
     if (aksi) { e.classList.add('klik'); e.onclick = () => { e.remove(); aksi(); }; }
     $('#toast').append(e); setTimeout(() => e.classList.add('pergi'), jenis === 'gagal' || aksi ? 6500 : 3200); setTimeout(() => e.remove(), jenis === 'gagal' || aksi ? 6900 : 3600);
@@ -106,7 +106,7 @@
   function sumbu(maks) { if (maks <= 0) return [0, 1]; const p = Math.pow(10, Math.floor(Math.log10(maks))), l = [1, 2, 2.5, 5, 10].find(x => x * p >= maks / 4 * 1) * p; const s = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map(x => x * p).find(x => maks / x <= 4.01) || l; const a = []; for (let v = 0; v < maks + s * 0.999; v += s) a.push(v); return a; }
   /** o: {label[], judul[], seri:[{nama,warna,nilai[]}], bentuk:'batang'|'garis', fmt, fmtPenuh} */
   function grafik(o) {
-    const hp = innerWidth < 620, L = hp ? 350 : 640, T = hp ? 210 : 230, ki = hp ? 52 : 62, ka = 8, at = 10, bw = 26, n = o.label.length, dalam = L - ki - ka, tinggi = T - at - bw;
+    const hp = innerWidth < 620, L = o.L || (hp ? 350 : 640), T = hp ? 210 : 230, ki = hp ? 52 : 62, ka = 8, at = 10, bw = 26, n = o.label.length, dalam = L - ki - ka, tinggi = T - at - bw;
     const semua = o.seri.flatMap(s => s.nilai);
     if (!semua.some(v => v)) return kosong('Belum ada data untuk grafik ini.');
     const min0 = Math.min(0, ...semua), tik = sumbu(Math.max(...semua, 1)), maks = tik[tik.length - 1], y = v => at + tinggi - (v - min0) / (maks - min0) * tinggi, w = dalam / n;

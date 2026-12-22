@@ -49,6 +49,13 @@
   /** Satu baris daftar. o: {aksi,id,n,href,ikon,warna,atas,bawah,kanan,ket} */
   const baris = o => { const isi = `${o.ikon ? `<i class="bul ${o.warna || ''}">${ikon(o.ikon)}</i>` : ''}<span class="kr"><b>${o.atas}</b>${o.bawah ? `<small>${o.bawah}</small>` : ''}</span>${o.kanan !== undefined ? `<span class="kn"><b>${o.kanan}</b>${o.ket ? `<small>${o.ket}</small>` : ''}</span>` : ''}${o.href || o.panah ? `<i class="pnh">${ikon('kanan')}</i>` : ''}`; return o.href ? `<a class="baris" href="#/${o.href}">${isi}</a>` : o.aksi ? `<button type="button" class="baris" data-aksi="${o.aksi}"${o.id !== undefined ? ` data-id="${esc(o.id)}"` : ''}${o.n !== undefined ? ` data-n="${esc(o.n)}"` : ''}>${isi}</button>` : `<div class="baris">${isi}</div>`; };
   const daftar = (a, kosong, ajak) => a.length ? `<div class="daftar">${a.join('')}</div>` : UI.kosong(kosong, ajak);
+  /** Laptop: panel saringan di kiri, isi di kanan. HP: tersusun ke bawah seperti biasa. */
+  const belah = (kiri, kanan) => `<div class="belah"><aside class="sisi">${kiri}</aside><div class="isikanan">${kanan}</div></div>`;
+  /** Tabel khusus laptop. kepala = [[judul, jenis]], baris = [{aksi, id, n, sel: [html]}] */
+  const tabel = (nama, kepala, a) => `<div class="hanyalebar tabel" tabindex="0" role="region" aria-label="${nama}"><table><thead><tr>${kepala.map(k => `<th class="${k[1] || ''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${a.map(b => `<tr data-aksi="${b.aksi}" data-id="${esc(b.id || '')}"${b.n ? ` data-n="${esc(b.n)}"` : ''} tabindex="0">${b.sel.map((s, i) => `<td class="${kepala[i][1] || ''}">${s}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const lebar = () => matchMedia('(min-width:1024px)').matches;
+  const tandaNota = n => `<span class="badge ${n.terbuka <= 0 ? 'hijau' : n.terbuka < n.hargaJual ? 'oranye' : 'merah'}">${n.terbuka <= 0 ? 'Lunas' : 'Sisa ' + F.rp(n.terbuka)}</span>`;
+  const tabelNota = (a, ringkas) => { const cab = !cakup() && pusat(); return tabel('Daftar transaksi', [ringkas ? null : ['Tanggal', 'tgl'], ['Pelanggan', 'nama'], ['Nota', 'tgl'], cab && ['Cabang'], ['Kg keluar', 'kg'], ['Harga jual', 'uang'], ['Status', 'status']].filter(Boolean), a.map(n => ({ aksi: 'nota', id: n.id, sel: [ringkas ? null : F.tglPdk(n.tanggal), `<b>${esc(n.nama)}</b>`, esc(n.kode), cab ? esc(UI.namaToko(n.tokoId)) : null, `<b>${F.num(n.kg)}</b>`, F.rp(n.hargaJual), tandaNota(n)].filter(x => x !== null) }))); };
   const hariKe = t => t === AJ.kini() ? 'Hari ini' : t === AJ.geser(AJ.kini(), -1) ? 'Kemarin' : F.hari(t) + ', ' + F.tglPjg(t);
   /** Daftar yang dikelompokkan per tanggal, terbaru di atas. */
   function perHari(a, tgl, buat, jumlah) {
@@ -62,7 +69,7 @@
   /** Grafik penjualan harian n hari terakhir. */
   function grafikHari(n) {
     const k = AJ.kini(), h = [...Array(n)].map((_, i) => AJ.geser(k, i - n + 1)), v = {}; AJ.notaPeriode(cakup(), h[0], k).forEach(x => { v[x.tanggal] = (v[x.tanggal] || 0) + x.hargaJual; });
-    return UI.grafik({ nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#00214D', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
+    return UI.grafik({ L: n > 7 && lebar() ? 1240 : 0, nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#00214D', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
   }
-  window.Hal = { ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, namaCakup, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
+  window.Hal = { ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, namaCakup, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
 })();
