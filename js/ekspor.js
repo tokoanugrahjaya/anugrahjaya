@@ -1,0 +1,79 @@
+/* Ekspor Excel (susunan sama dengan FORMAT LAPORAN PENJUALAN.xlsx: judul kolom di baris 3), PDF, dan cetak. */
+(function () {
+  'use strict';
+  const { F } = AJ, { KOLOM } = UI;
+  const muat = {};
+  const skrip = u => muat[u] || (muat[u] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete muat[u]; no(new Error('Komponen ekspor gagal dimuat. Periksa koneksi.')); }; document.head.append(s); }));
+  let logo;
+  const ambilLogo = async () => logo || (logo = await fetch('img/logo.png').then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); })));
+  const namaBerkas = l => ('Laporan Penjualan AJ ' + l.toko + ' ' + l.periode).replace(/[^\w .-]+/g, '-').replace(/\s+/g, ' ');
+  function unduh(blob, nama) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
+  const LEBAR = [12, 12, 14, 10, 13, 6, 22, 12, 9, 9, 12, 13, 12, 16, 15, 15, 15, 18, 19, 16];
+  const NF = { uang: '"Rp"#,##0;[Red]-"Rp"#,##0', kg: '#,##0.00', num: '#,##0.###', tgl: 'dd/mm/yyyy' };
+
+  /** l: {judul, toko, periode, lembar:[{nama, nota[]}], rekap:[[judul,nilai,jenis]]} */
+  async function excel(l) {
+    await skrip('js/vendor/exceljs.min.js');
+    const wb = new ExcelJS.Workbook(); wb.creator = AJ.atur('perusahaan');
+    const img = wb.addImage({ base64: await ambilLogo(), extension: 'png' });
+    const garis = { style: 'thin', color: { argb: 'FF000000' } }, kotak = { top: garis, left: garis, bottom: garis, right: garis }, font = { name: 'Poppins', size: 11 };
+    l.lembar.forEach(b => {
+      const ws = wb.addWorksheet(b.nama.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), { views: [{ state: 'frozen', ySplit: 3 }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '3:3' } });
+      ws.columns = LEBAR.map(width => ({ width }));
+      ws.getRow(1).height = 62; ws.getRow(2).height = 20;
+      ws.addImage(img, { tl: { col: 0.15, row: 0.08 }, ext: { width: 124, height: 78 } });
+      ws.mergeCells('D1:T1'); ws.getCell('D1').value = l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'); ws.getCell('D1').font = { name: 'Poppins', size: 16, bold: true, color: { argb: 'FF00214D' } }; ws.getCell('D1').alignment = { vertical: 'middle' };
+      ws.mergeCells('D2:T2'); ws.getCell('D2').value = b.nama + '  |  Periode: ' + l.periode; ws.getCell('D2').font = font;
+      const kp = ws.getRow(3); kp.height = 22;
+      KOLOM.forEach((k, i) => { const c = kp.getCell(i + 1); c.value = k.k; c.font = Object.assign({ bold: true }, font); c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = kotak; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3B0' } }; });
+      b.nota.forEach((n, i) => {
+        const r = i + 4, row = ws.getRow(r); row.height = 19;
+        const rumus = { 2: n.modeFee === 'KG' ? `M${r}-A${r}` : `N${r}-A${r}`, 3: n.modeFee === 'NOTA' ? `B${r}` : `ROUND(B${r}*K${r},0)`, 11: `ROUND(I${r}*J${r},3)`, 12: `H${r}-K${r}`, 14: `ROUND(K${r}*M${r},0)`, 18: `N${r}-O${r}-P${r}-Q${r}`, 20: `R${r}+S${r}` };
+        KOLOM.forEach((k, j) => {
+          const c = row.getCell(j + 1), v = k.v(n, i);
+          c.value = rumus[j + 1] ? { formula: rumus[j + 1], result: v } : k.t === 'tgl' ? new Date(v + 'T00:00:00Z') : v;
+          c.font = font; c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t];
+          c.alignment = { horizontal: k.t === 'nama' ? 'left' : ['uang', 'kg', 'num'].includes(k.t) ? 'right' : 'center' };
+        });
+      });
+      const a = b.nota.length + 3, t = ws.getRow(a + 1), rk = AJ.rekapNota(b.nota);
+      KOLOM.forEach((k, j) => { const c = t.getCell(j + 1), h = ws.getColumn(j + 1).letter; if (k.jum) c.value = b.nota.length ? { formula: `SUM(${h}4:${h}${a})`, result: rk[k.jum] } : 0; else if (j === 6) c.value = 'TOTAL'; c.font = Object.assign({ bold: true }, font); c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t]; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3B0' } }; if (k.jum) c.alignment = { horizontal: 'right' }; });
+    });
+    const wr = wb.addWorksheet('Rekapitulasi'); wr.columns = [{ width: 42 }, { width: 24 }];
+    wr.addRow(['REKAPITULASI ' + l.toko.toUpperCase()]).font = { name: 'Poppins', size: 14, bold: true, color: { argb: 'FF00214D' } }; wr.addRow(['Periode: ' + l.periode]).font = font; wr.addRow([]);
+    l.rekap.forEach(x => { const r = wr.addRow([x[0], x[1]]); r.font = font; r.getCell(2).numFmt = NF[x[2]] || '#,##0'; r.eachCell(c => { c.border = kotak; }); });
+    unduh(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namaBerkas(l) + '.xlsx');
+  }
+
+  async function buatPdf(l) {
+    await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/jspdf.plugin.autotable.min.js');
+    const d = new jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true }), gb = await ambilLogo(), L = 297, navy = [0, 33, 77];
+    const kepala = nama => { d.addImage(gb, 'PNG', 8, 5, 28.5, 18, 'logo', 'FAST'); d.setTextColor(...navy).setFont('helvetica', 'bold').setFontSize(13).text(l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'), 41, 12); d.setTextColor(60).setFont('helvetica', 'normal').setFontSize(9).text(nama + '   |   Periode: ' + l.periode, 41, 18); };
+    const ang = (t, v) => t === 'uang' ? F.num(Math.round(v)) : F_(t, v), F_ = UI.fmt;
+    l.lembar.forEach((b, i) => {
+      if (i) d.addPage();
+      const rk = AJ.rekapNota(b.nota);
+      d.autoTable({
+        startY: 27, margin: { top: 27, left: 6, right: 6, bottom: 11 }, theme: 'grid', showFoot: 'lastPage',
+        head: [KOLOM.map(k => k.k)], body: b.nota.length ? b.nota.map((n, x) => KOLOM.map(k => String(ang(k.t, k.v(n, x))))) : [[{ content: 'Tidak ada penjualan pada periode ini.', colSpan: 20, styles: { halign: 'center' } }]],
+        foot: [KOLOM.map((k, x) => k.jum ? ang(k.t, rk[k.jum]) : x === 6 ? 'TOTAL' : '')],
+        styles: { fontSize: 6.4, cellPadding: { top: 1.1, bottom: 1.1, left: 0.8, right: 0.8 }, lineColor: [190, 190, 190], lineWidth: 0.1, textColor: 30, overflow: 'linebreak' },
+        headStyles: { fillColor: [255, 229, 138], textColor: 30, halign: 'center', valign: 'middle' }, footStyles: { fillColor: [255, 243, 176], textColor: 30 },
+        columnStyles: Object.fromEntries(KOLOM.map((k, x) => [x, { halign: ['uang', 'kg', 'num'].includes(k.t) ? 'right' : k.t === 'nama' ? 'left' : 'center', cellWidth: [11, 11, 15, 11, 15, 6.5, 'auto', 13.5, 9, 9, 12, 13.5, 11.5, 17, 16, 16, 16, 16.5, 16.5, 16.500][x] }])),
+        didParseCell: c => { const k = KOLOM[c.column.index]; if (c.section === 'foot' && k && k.jum) c.cell.styles.halign = 'right'; },
+        didDrawPage: () => kepala(b.nama)
+      });
+    });
+    let y = d.lastAutoTable.finalY + 8; if (y + l.rekap.length * 5 > 195) { d.addPage(); y = 27; kepala(l.toko); }
+    d.autoTable({ startY: y, margin: { left: 6 }, tableWidth: 105, theme: 'grid', head: [[{ content: 'Rekapitulasi (nilai dalam Rupiah, berat dalam Kg)', colSpan: 2 }]], body: l.rekap.map(x => [x[0], String(ang(x[2], x[1]))]), styles: { fontSize: 7.5, cellPadding: 1.1, textColor: 30, lineColor: [190, 190, 190], lineWidth: 0.1 }, headStyles: { fillColor: [255, 229, 138], textColor: 30 }, columnStyles: { 1: { halign: 'right' } } });
+    const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); d.setFont('helvetica', 'normal').setFontSize(7).setTextColor(120).text('Dicetak ' + new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jayapura', dateStyle: 'medium', timeStyle: 'short' }) + ' WIT', 6, 206).text('Halaman ' + i + ' dari ' + n, L - 6, 206, { align: 'right' }); }
+    return d;
+  }
+  async function pdf(l) { unduh((await buatPdf(l)).output('blob'), namaBerkas(l) + '.pdf'); }
+  async function cetak(l) {
+    const u = URL.createObjectURL((await buatPdf(l)).output('blob'));
+    if (matchMedia('(pointer:coarse)').matches) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.click(); return; }
+    const f = UI.$('#cetak') || Object.assign(document.createElement('iframe'), { id: 'cetak' }); f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(u); } }; document.body.append(f); f.src = u;
+  }
+  window.Ekspor = { excel, pdf, cetak };
+})();
