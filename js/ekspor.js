@@ -75,5 +75,25 @@
     if (matchMedia('(pointer:coarse)').matches) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.click(); return; }
     const f = UI.$('#cetak') || Object.assign(document.createElement('iframe'), { id: 'cetak' }); f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(u); } }; document.body.append(f); f.src = u;
   }
-  window.Ekspor = { excel, pdf, cetak };
+  /* ---------- nota untuk pembeli: tanpa modal dan fee ---------- */
+  function barisNota(n) {
+    const t = AJ.ambil('Toko', n.tokoId) || {}, b = [['Tunai', n.cash], ['Transfer', n.trf], ['Transfer (menunggu dicek)', n.trfTunggu], ['Cek/Giro', n.giro], ['Cek/Giro (belum cair)', n.giroTunggu]].filter(x => x[1]);
+    return { t, kode: n.kode === 'Belum terkirim' ? 'menyusul' : n.kode, tgl: F.hari(n.tanggal) + ', ' + F.tgl(n.tanggal), barang: `${F.num(n.jrg)} Jrg x ${F.num(n.isi)} Kg = ${F.num(n.kg)} Kg`, b };
+  }
+  function cetakNota(n) {
+    const x = barisNota(n), e = UI.esc, br = (l, v, k) => `<div class="${k || ''}"><span>${l}</span><b>${v}</b></div>`;
+    let s = UI.$('#struk'); if (!s) { s = document.createElement('div'); s.id = 'struk'; document.body.append(s); }
+    s.innerHTML = `<img src="img/logo.png" alt=""><p class="t">${e(x.t.nama || '')}${x.t.alamat ? '<br>' + e(x.t.alamat) : ''}${x.t.telepon ? '<br>Telp. ' + e(x.t.telepon) : ''}</p><hr>${br('No. nota', e(x.kode))}${br('Tanggal', x.tgl)}${br('Pembeli', e(n.nama))}<hr>${br('Barang', x.barang)}${br('Harga per Kg', F.rp(n.harga))}${br('TOTAL', F.rp(n.hargaJual), 'b')}<hr>${x.b.map(y => br(y[0], F.rp(y[1]))).join('')}${br(n.sisa > 0 ? 'Belum lunas' : 'Status', n.sisa > 0 ? F.rp(n.sisa) : 'LUNAS')}${n.lama > 0 ? br('Utang nota lama', F.rp(n.lama)) + br('Total utang', F.rp(n.totalSisa), 'b') : ''}<hr><p class="t">Terima kasih</p>`;
+    const im = UI.$('img', s), jalan = () => { document.body.classList.add('cetak-nota'); window.print(); setTimeout(() => document.body.classList.remove('cetak-nota'), 800); };
+    im.complete ? jalan() : (im.onload = im.onerror = jalan);
+  }
+  function teksNota(n) {
+    const x = barisNota(n);
+    return [`*${AJ.atur('perusahaan')}* - ${x.t.nama || ''}`, `Nota: ${x.kode}`, x.tgl, '', `Pembeli: ${n.nama}`, `Barang: ${x.barang}`, `Harga per Kg: ${F.rp(n.harga)}`, `*Total: ${F.rp(n.hargaJual)}*`, ...x.b.map(y => `${y[0]}: ${F.rp(y[1])}`), n.sisa > 0 ? `Belum lunas: ${F.rp(n.sisa)}` : 'Status: LUNAS', ...(n.lama > 0 ? [`Utang nota lama: ${F.rp(n.lama)}`, `*Total utang: ${F.rp(n.totalSisa)}*`] : []), '', 'Terima kasih.'].join('\n');
+  }
+  function waNota(n) {
+    let h = String((AJ.ambil('Pelanggan', n.pelangganId) || {}).telepon || '').replace(/\D/g, ''); if (h.startsWith('0')) h = '62' + h.slice(1); else if (h.startsWith('8')) h = '62' + h;
+    window.open('https://wa.me/' + h + '?text=' + encodeURIComponent(teksNota(n)), '_blank', 'noopener');
+  }
+  window.Ekspor = { excel, pdf, cetak, cetakNota, waNota };
 })();

@@ -5,5 +5,6 @@ Frontend HTML/CSS/JS tanpa framework. Backend: Google Apps Script + Google Sheet
 - `js/config.js` : alamat Web App (`/exec`). Satu-satunya berkas yang perlu diisi.
 - `js/inti.js` : perhitungan stok, piutang, dan rekap
 - `js/halaman.js` : isi setiap halaman
+- `js/pilih.js` : kalender dan daftar pilihan bertema aplikasi
 - `js/ekspor.js` : Excel, PDF, cetak
 - `js/api.js`, `sw.js` : mode offline (simpanan perangkat dan antrean kirim). Naikkan `VERSI` di `sw.js` setiap rilis.

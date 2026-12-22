@@ -16,9 +16,11 @@
     atur: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3"/>',
     rumah: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', transfer: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 10h5l-2-2M14.5 14h-5l2 2"/>',
     masuk: '<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 15v5h16v-5"/>', utang: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>',
+    wa: '<path d="M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-3.8-1z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.7-2-1-1 .9a4.5 4.5 0 01-1.7-1.7l.9-1-1-2z"/>',
     lonceng: '<path d="M6 16V10.5a6 6 0 0112 0V16l1.5 2h-15z"/><path d="M10 21h4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', tutup: '<path d="M6 6l12 12M18 6L6 18"/>',
     keluar: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>', kiri: '<path d="M15 5l-7 7 7 7"/>', kanan: '<path d="M9 5l7 7-7 7"/>', cari: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
     excel: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 20h16"/>', cetak: '<path d="M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z"/>', kunci: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+    bawah: '<path d="M6 9l6 6 6-6"/>', kurang: '<path d="M5 12h14"/>', matatutup: '<path d="M4 4l16 16M9.9 5.8A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.7M6.5 7.5A16 16 0 002.5 12S6 18.5 12 18.5a9.6 9.6 0 004-.9M10 10.1a2.8 2.8 0 003.9 3.9"/>',
     mata: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', cek: '<path d="M5 12.5l4.5 4.5L19 7"/>', toko: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/>'
   };
   const ikon = n => `<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
@@ -107,12 +109,17 @@
     el.value = b.replace(/^0+(?=\d)/, '').slice(0, 13).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d !== undefined ? ',' + d : '');
     const p = Math.max(0, el.value.length - ekor); try { el.setSelectionRange(p, p); } catch (x) { /* tipe isian tanpa seleksi */ }
   }, true);
+  /** Isian tanggal: nilai disimpan tersembunyi, tombolnya membuka kalender aplikasi. */
+  const tgl = (nilai, o) => `<span class="isitgl"><input type="hidden" ${o.nama ? `name="${o.nama}"` : ''} ${o.id ? `id="${o.id}"` : ''} ${o.k ? `data-k="${o.k}"` : ''} data-maks="${o.maks || ''}" value="${esc(nilai || '')}"><button type="button" ${o.id ? `id="${o.id}-b"` : ''} data-aksi="kalender" aria-haspopup="dialog" aria-expanded="false" ${o.aria ? `aria-label="${o.aria}"` : ''}>${ikon('harian')}<span>${nilai ? F.tglPjg(nilai) : 'Pilih tanggal'}</span></button></span>`;
+  const unggah = (ada, atr) => `<label class="unggah">${ikon('masuk')}<span><b>${ada ? 'Ganti foto bukti transfer' : 'Tambah foto bukti transfer'}</b><small>Foto struk atau tangkapan layar</small></span><input type="file" ${atr} accept="image/*"></label>`;
   const isian = (label, nama, o) => {
     o = o || {};
+    if (o.tipe === 'date') return `<label class="isian ${o.kelas || ''}"><span>${label}</span>${tgl(o.nilai, { nama, id: o.id, maks: o.bebas ? '' : AJ.kini() })}</label>`;
+    const rahasia = o.tipe === 'password';
     const a = `name="${nama}" ${o.id ? `id="${o.id}"` : ''} ${o.wajib ? 'required' : ''} ${o.fokus ? 'autofocus' : ''} ${o.attr || ''}`;
     const el = o.pilih ? `<select ${a}>${o.pilih.map(p => `<option value="${esc(p[0])}" ${String(p[0]) === String(o.nilai ?? '') ? 'selected' : ''}>${esc(p[1])}</option>`).join('')}</select>`
       : `<input ${a} type="${o.tipe || 'text'}" value="${esc(o.nilai ?? '')}" ${o.angka ? `data-angka="${o.angka}" inputmode="${o.angka === 'uang' ? 'numeric' : 'decimal'}"` : ''} placeholder="${esc(o.contoh || '')}" autocomplete="${o.auto || 'off'}" maxlength="${o.maks || 100}">`;
-    return `<label class="isian ${o.kelas || ''}"><span>${label}</span>${o.awal ? `<i>${o.awal}</i>` : ''}${el}${o.ket ? `<small>${o.ket}</small>` : ''}</label>`;
+    return `<label class="isian ${rahasia ? 'rahasia' : ''} ${o.kelas || ''}"><span>${label}</span>${o.awal ? `<i>${o.awal}</i>` : ''}${el}${rahasia ? `<button type="button" class="intip" data-aksi="intip" aria-label="Tampilkan kata sandi" aria-pressed="false">${ikon('mata')}</button>` : ''}${o.ket ? `<small>${o.ket}</small>` : ''}</label>`;
   };
 
   /* ---------- gambar bukti: diperkecil di HP sebelum dikirim ---------- */
@@ -154,5 +161,5 @@
     const r = tip.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, e.clientX - r.width / 2)) + 'px'; tip.style.top = Math.max(8, e.clientY - r.height - 14) + 'px';
   });
 
-  window.UI = { esc, $, $$, ikon, badge, statusNota, METODE, KOLOM, fmt, tabelNota, namaToko, kosong, tabel, kartu, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, kecilkan, grafik, JUDUL };
+  window.UI = { esc, $, $$, ikon, badge, statusNota, METODE, KOLOM, fmt, tabelNota, namaToko, kosong, tabel, kartu, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, tgl, unggah, kecilkan, grafik, JUDUL };
 })();

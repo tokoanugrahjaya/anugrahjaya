@@ -16,7 +16,7 @@
   const cari = (s, ...a) => !s || a.join(' ').toLowerCase().includes(s.toLowerCase().trim());
   const kepala = (j, ket, aksi) => `<div class="kepala"><div><h1>${j}</h1>${ket ? `<p>${ket}</p>` : ''}</div>${aksi ? `<div class="aksi">${aksi}</div>` : ''}</div>`;
   const saring = (id, isi) => `<div class="saring" data-saring="${id}">${isi}</div>`;
-  const inTgl = (k, v, l) => `<label><span>${l}</span><input type="date" id="s-${k}" data-k="${k}" value="${v}" max="${AJ.kini()}"></label>`;
+  const inTgl = (k, v, l) => `<label><span>${l}</span>${UI.tgl(v, { id: 's-' + k, k, maks: AJ.kini() })}</label>`;
   const inPil = (k, v, l, a) => `<label><span>${l}</span><select id="s-${k}" data-k="${k}">${a.map(x => `<option value="${esc(x[0])}" ${x[0] === v ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label>`;
   const inCari = (v, c) => `<label class="cari"><span>Cari</span>${ikon('cari')}<input type="search" id="s-cari" data-k="cari" value="${esc(v)}" placeholder="${c}" autocomplete="off"></label>`;
   const btn = (aksi, teks, o) => { o = o || {}; return `<button type="button" class="btn ${o.k || ''}" data-aksi="${aksi}" ${o.id ? `data-id="${o.id}"` : ''} ${o.n ? `data-n="${o.n}"` : ''}>${o.i ? ikon(o.i) : ''}${teks}</button>`; };
@@ -34,7 +34,7 @@
     else if (/^bulan/.test(mode)) { const d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 + n, 1)); t = d.toISOString().slice(0, 10); } else t = (+t.slice(0, 4) + n) + t.slice(4, 8) + '01';
     return t > AJ.kini() ? AJ.kini() : t;
   }
-  const pilihPeriode = (mode, t, r) => `<div class="periode"><button class="btn" data-aksi="geser" data-n="-1" aria-label="Periode sebelumnya">${ikon('kiri')}</button><strong>${r.teks}</strong><button class="btn" data-aksi="geser" data-n="1" ${r.sampai >= AJ.kini() ? 'disabled' : ''} aria-label="Periode berikutnya">${ikon('kanan')}</button><input type="date" id="s-tgl" data-k="tgl" value="${t}" max="${AJ.kini()}" aria-label="Pilih tanggal"></div>`;
+  const pilihPeriode = (mode, t, r) => `<div class="periode"><button class="btn" data-aksi="geser" data-n="-1" aria-label="Periode sebelumnya">${ikon('kiri')}</button><strong>${r.teks}</strong><button class="btn" data-aksi="geser" data-n="1" ${r.sampai >= AJ.kini() ? 'disabled' : ''} aria-label="Periode berikutnya">${ikon('kanan')}</button>${UI.tgl(t, { id: 's-tgl', k: 'tgl', maks: AJ.kini(), aria: 'Pilih tanggal, sekarang ' + F.tglPjg(t) })}</div>`;
   const segmen = (aksi, a, v) => `<div class="segmen" role="group">${a.map(x => `<button data-aksi="${aksi}" data-n="${x[0]}" class="${x[0] === v ? 'on' : ''}" aria-pressed="${x[0] === v}">${x[1]}</button>`).join('')}</div>`;
 
   /* ================= DASHBOARD ================= */
@@ -89,6 +89,7 @@
   /** Mengembalikan pesan salah, atau kosong bila langkah sudah benar. */
   function langkahOk(l, h) {
     const d = S.draf;
+    S.salahDi = !d.tokoId ? 'tokoId' : !d.nama.trim() ? 'nama' : !d.jrg ? 'jrg' : !d.isi ? 'isi' : !d.harga ? 'harga' : h.akhir < 0 ? 'jrg' : h.lebih > 0 ? (d.trf ? 'trf' : d.giro ? 'giro' : 'cash') : d.cara === 'transfer' && !d.trf ? 'trf' : d.cara === 'giro' && !d.giro ? 'giro' : 'giroNo';
     if (!d.tokoId) return 'Pilih toko dulu.';
     if (!d.nama.trim()) return 'Tulis atau pilih nama pembeli dulu.';
     if (l >= 2) { if (!d.jrg) return 'Isi jumlah Jrg dulu.'; if (!d.isi) return 'Isi berat tiap Jrg dulu.'; if (!d.harga) return 'Isi harga per Kg dulu.'; if (h.akhir < 0 && AJ.atur('stokMinus') !== '1') return 'Stok tidak cukup. Catat barang masuk dulu di Stok Barang.'; }
@@ -106,36 +107,50 @@
   }
   const uangIn = (l, k, d) => isian(l, k, { angka: 'uang', awal: 'Rp', nilai: UI.isiUang(d[k]), contoh: '0' });
   const isianTrf = d => `${isian('Nomor referensi (boleh kosong)', 'trfRef', { nilai: d.trfRef, maks: 60, contoh: 'Ada di struk transfer' })}<label class="unggah ${d.bukti ? 'ada' : ''}">${d.bukti ? `<img src="${d.bukti}" alt=""><span><b>Foto bukti sudah ada</b><small>Ketuk untuk mengganti</small></span>` : `${ikon('masuk')}<span><b>Tambah foto bukti transfer</b><small>Foto struk atau tangkapan layar</small></span>`}<input type="file" id="j-bukti" accept="image/*"></label><p class="catat">Uang dihitung masuk setelah Toko A memastikan ada di rekening.</p>`;
-  const isianGiro = d => `<div class="isian2">${isian('Nomor cek/giro', 'giroNo', { nilai: d.giroNo, maks: 60 })}${isian('Bank', 'giroBank', { nilai: d.giroBank, maks: 60 })}</div>${isian('Tanggal jatuh tempo', 'giroTempo', { tipe: 'date', nilai: d.giroTempo })}<p class="catat">Uang dihitung masuk setelah cek/giro dicairkan.</p>`;
+  const isianGiro = d => `<div class="isian2">${isian('Nomor cek/giro', 'giroNo', { nilai: d.giroNo, maks: 60 })}${isian('Bank', 'giroBank', { nilai: d.giroBank, maks: 60 })}</div>${isian('Tanggal jatuh tempo', 'giroTempo', { tipe: 'date', bebas: 1, nilai: d.giroTempo })}<p class="catat">Uang dihitung masuk setelah cek/giro dicairkan.</p>`;
   const CARA = [['lunas', 'Tunai, lunas', 'Dibayar penuh sekarang', 'bayar'], ['transfer', 'Transfer', 'Ke rekening Toko A', 'transfer'], ['utang', 'Belum bayar', 'Dicatat sebagai utang', 'utang'], ['giro', 'Cek/Giro', 'Dicairkan nanti', 'laporan'], ['campur', 'Sebagian atau campur', 'Misalnya tunai dan transfer', 'atur']];
   function input() {
     if (!S.draf || (!sa() && S.draf.tokoId !== S.user.tokoId)) S.draf = drafBaru();
     const d = S.draf; if (d.selesai) return jualSelesai(d.selesai);
     if (sa() && S.toko && d.tokoId !== S.toko) S.draf = Object.assign(drafBaru(), { langkah: 1 });
     const x = S.draf, L = x.langkah, isi = { 1: langkah1, 2: langkah2, 3: langkah3, 4: langkah4 }[L](x);
-    return `<div class="jual"><ol class="tahap" aria-label="Langkah ${L} dari 4">${['Pembeli', 'Barang', 'Bayar', 'Simpan'].map((t, i) => `<li class="${i + 1 < L ? 'sudah' : i + 1 === L ? 'kini' : ''}">${i + 1 < L ? `<button type="button" data-aksi="langkah" data-n="${i + 1}" aria-label="Kembali ke ${t}">${ikon('cek')}</button>` : `<i>${i + 1}</i>`}<span>${t}</span></li>`).join('')}</ol>
-      <form id="f-jual" autocomplete="off" novalidate>${isi}<footer>${L > 1 ? `<button type="button" class="btn besar" data-aksi="langkah" data-n="${L - 1}">${ikon('kiri')}Kembali</button>` : ''}${L === 3 && !x.cara ? '' : `<button class="btn besar ${L === 4 ? 'hijau' : 'utama'}">${L === 4 ? ikon('cek') + 'Simpan penjualan' : 'Lanjut' + ikon('kanan')}</button>`}</footer></form></div>`;
+    const maju = S.langkahLalu !== L; S.langkahLalu = L;
+    return `<div class="jual ${L < 4 ? 'berdua' : ''}"><ol class="tahap" aria-label="Langkah ${L} dari 4">${['Pembeli', 'Barang', 'Bayar', 'Simpan'].map((t, i) => `<li class="${i + 1 < L ? 'sudah' : i + 1 === L ? 'kini' : ''}">${i + 1 < L ? `<button type="button" data-aksi="langkah" data-n="${i + 1}" aria-label="Kembali ke ${t}">${ikon('cek')}</button>` : `<i>${i + 1}</i>`}<span>${t}</span></li>`).join('')}</ol>
+      <form id="f-jual" class="${maju ? 'maju' : ''}" autocomplete="off" novalidate>${isi}<footer>${L > 1 ? `<button type="button" class="btn besar" data-aksi="langkah" data-n="${L - 1}">${ikon('kiri')}Kembali</button>` : ''}${L === 3 && !x.cara ? '' : `<button class="btn besar ${L === 4 ? 'hijau' : 'utama'}">${L === 4 ? ikon('cek') + 'Simpan penjualan' : 'Lanjut' + ikon('kanan')}</button>`}</footer></form>${L < 4 ? `<aside class="samping" id="samping">${notaSamping()}</aside>` : ''}</div>`;
   }
   const langkah1 = d => `<h1>Siapa pembelinya?</h1>${sa() && !S.toko ? isian('Toko', 'tokoId', { pilih: [['', 'Pilih toko']].concat(daftarToko().map(t => [t.id, t.nama])), nilai: d.tokoId }) : ''}
       ${isian('Nama pembeli', 'nama', { nilai: d.nama, maks: 80, id: 'j-nama', contoh: 'Ketik nama di sini' })}<div id="saran">${saran()}</div>
-      ${d.bukaTgl || d.tanggal !== AJ.kini() ? isian('Tanggal penjualan', 'tanggal', { tipe: 'date', nilai: d.tanggal, attr: `max="${AJ.kini()}"` }) : `<p class="tglkini">${F.hari(d.tanggal)}, ${F.tglPjg(d.tanggal)} <button type="button" class="tautan" data-aksi="ganti-tgl">Ganti tanggal</button></p>`}`;
+      ${d.bukaTgl || d.tanggal !== AJ.kini() ? isian('Tanggal penjualan', 'tanggal', { tipe: 'date', id: 'j-tgl', nilai: d.tanggal }) : `<p class="tglkini">${F.hari(d.tanggal)}, ${F.tglPjg(d.tanggal)} <button type="button" class="tautan" data-aksi="ganti-tgl">Ganti tanggal</button></p>`}`;
+  /** Tombol isi cepat dari nilai yang terakhir dipakai toko ini. */
+  function cepat(k, d, f) {
+    const a = [...new Set(AJ.hitung().nota.filter(n => n.tokoId === d.tokoId).sort((x, y) => x.dibuat < y.dibuat ? 1 : -1).map(n => n[k]))].slice(0, 4);
+    return a.length > 1 ? `<div class="cepat" role="group" aria-label="Isi cepat">${a.map(v => `<button type="button" data-aksi="cepat" data-k="${k}" data-n="${v}" aria-pressed="${v === d[k]}">${f(v)}</button>`).join('')}</div>` : '';
+  }
+  const stokKosong = d => AJ.stokKini(d.tokoId) <= 0 && AJ.atur('stokMinus') !== '1' ? `<div class="ingat">${ikon('stok')}<span><b>Stok masih kosong.</b> Catat stok dulu supaya penjualan bisa disimpan.</span>${btn('stok-form', 'Catat stok', { n: AJ.semua('Stok').some(s => s.tokoId === d.tokoId && s.jenis === 'AWAL') ? 'MASUK' : 'AWAL', k: 'utama' })}</div>` : '';
+  /** Ringkasan nota yang selalu terlihat di layar lebar, seperti layar kasir. */
+  function notaSamping() {
+    const d = S.draf, h = hitungDraf(), br = (l, v, k) => `<div class="${k || ''}"><dt>${l}</dt><dd>${v}</dd></div>`;
+    return `<h2>Nota ini</h2><p class="siapa">${esc(d.nama.trim() || 'Belum ada pembeli')}</p><p class="redup">${esc(d.tokoId ? namaToko(d.tokoId) : '')}${d.tokoId ? ', ' : ''}${F.tglPjg(d.tanggal)}</p><dl>${br('Barang', d.jrg && d.isi ? F.num(d.jrg) + ' × ' + F.num(d.isi) + ' Kg' : '-')}${br('Berat', F.num(h.kg) + ' Kg')}${br('Harga per Kg', F.rp(d.harga))}${d.tokoId ? br(h.akhir < 0 ? 'Stok kurang' : 'Sisa stok nanti', F.num(h.akhir) + ' Kg', h.akhir < 0 ? 'salah' : '') : ''}</dl><div class="totalnota"><span>Harga jual</span><b>${F.rp(h.hargaJual)}</b></div>${d.cara ? `<dl>${d.cash ? br('Tunai', F.rp(d.cash)) : ''}${d.trf ? br('Transfer', F.rp(d.trf)) : ''}${d.giro ? br('Cek/Giro', F.rp(d.giro)) : ''}${br('Dicatat utang', F.rp(Math.max(0, h.hargaJual - h.bayar)))}</dl>` : ''}${h.lama ? `<dl>${br('Utang nota lama', F.rp(h.lama))}</dl>` : ''}`;
+  }
   const langkah2 = d => `<h1>Berapa barangnya?</h1><p class="untuk">Untuk <b>${esc(d.nama)}</b></p>
-      <div class="jumlah"><button type="button" class="btn" data-aksi="tambah" data-n="-1" aria-label="Kurangi satu">−</button>${isian('Jumlah Jrg', 'jrg', { angka: 'num', nilai: UI.isiNum(d.jrg), contoh: '0' })}<button type="button" class="btn" data-aksi="tambah" data-n="1" aria-label="Tambah satu">+</button></div>
-      ${isian('Isi tiap Jrg (Kg)', 'isi', { angka: 'num', nilai: UI.isiNum(d.isi), contoh: '0' })}<div class="isian2">${uangIn('Harga per Kg', 'harga', d)}${uangIn(LABEL_MD[AJ.atur('modeFee')], 'md', d)}</div><div class="ringkas" id="ringkas" aria-live="polite">${ringkasBarang()}</div>`;
+      ${stokKosong(d)}<div class="jumlah"><button type="button" class="btn" data-aksi="tambah" data-n="-1" aria-label="Kurangi satu">${ikon('kurang')}</button>${isian('Jumlah Jrg', 'jrg', { angka: 'num', nilai: UI.isiNum(d.jrg), contoh: '0' })}<button type="button" class="btn" data-aksi="tambah" data-n="1" aria-label="Tambah satu">${ikon('input')}</button></div>
+      ${isian('Isi tiap Jrg (Kg)', 'isi', { angka: 'num', nilai: UI.isiNum(d.isi), contoh: '0' })}${cepat('isi', d, v => F.num(v) + ' Kg')}<div class="isian2">${uangIn('Harga per Kg', 'harga', d)}${uangIn(LABEL_MD[AJ.atur('modeFee')], 'md', d)}</div><div class="ringkas" id="ringkas" aria-live="polite">${ringkasBarang()}</div>`;
   function langkah3(d) {
     const h = hitungDraf();
     return `<h1>Bayarnya bagaimana?</h1><p class="untuk">Harga jual <b>${F.rp(h.hargaJual)}</b></p><div class="cara">${CARA.map(c => `<button type="button" data-aksi="cara" data-n="${c[0]}" class="${d.cara === c[0] ? 'on' : ''}" aria-pressed="${d.cara === c[0]}">${ikon(c[3])}<span><b>${c[1]}</b><small>${c[2]}</small></span></button>`).join('')}</div>` +
       (d.cara === 'transfer' ? `<div class="rincibayar">${uangIn('Jumlah yang ditransfer', 'trf', d)}${isianTrf(d)}</div>` : d.cara === 'giro' ? `<div class="rincibayar">${uangIn('Nilai cek/giro', 'giro', d)}${isianGiro(d)}</div>`
         : d.cara === 'campur' ? `<div class="rincibayar"><p class="redup">Isi yang dibayar saja. Sisanya dicatat sebagai utang.</p>${uangIn('Uang tunai', 'cash', d)}${uangIn('Transfer', 'trf', d)}<div data-buka="trf" ${d.trf ? '' : 'hidden'}>${isianTrf(d)}</div>${uangIn('Cek/Giro', 'giro', d)}<div data-buka="giro" ${d.giro ? '' : 'hidden'}>${isianGiro(d)}</div></div>` : '');
   }
+  const kembalian = () => { const d = S.draf, k = (d.terima || 0) - d.cash; return !d.terima ? '' : k < 0 ? `<span class="kurang">Uang kurang <b>${F.rp(-k)}</b></span>` : `Kembalian <b>${F.rp(k)}</b>`; };
   function langkah4(d) {
     const h = hitungDraf(), br = (l, v, k) => `<div class="${k || ''}"><dt>${l}</dt><dd>${v}</dd></div>`;
     return `<h1>Sudah benar?</h1><p class="untuk">Periksa dulu sebelum disimpan</p><div class="nota-hidup"><div class="kop"><img src="img/logo.png" alt="ANUGRAH JAYA"><span>${esc(namaToko(d.tokoId))}<br>${F.hari(d.tanggal)}, ${F.tgl(d.tanggal)}</span></div><p class="siapa">${esc(d.nama)}</p>
       <dl>${br('Barang', F.num(d.jrg) + ' Jrg × ' + F.num(d.isi) + ' Kg = <b>' + F.num(h.kg) + ' Kg</b>')}${br('Harga per Kg', F.rp(d.harga))}${br('Harga jual', F.rp(h.hargaJual), 'tebal')}${br('Fee (TTL Fee)', F.rp(h.ttlFee), h.ttlFee < 0 ? 'salah' : '')}</dl>
       <dl>${d.cash ? br('Tunai', F.rp(d.cash)) : ''}${d.trf ? br('Transfer, menunggu Toko A', F.rp(d.trf), 'tunda') : ''}${d.giro ? br('Cek/Giro, belum cair', F.rp(d.giro), 'tunda') : ''}${br('Belum lunas dari nota ini', F.rp(h.sisa))}${h.lama ? br('Utang nota lama', F.rp(h.lama)) : ''}</dl><dl class="akhir">${br('Total utang', F.rp(h.total))}</dl></div>
+      ${d.cash ? `<section class="kembali"><h2>Hitung kembalian</h2><div class="cepat">${[...new Set([d.cash, ...[50000, 100000, 500000, 1000000].map(k => Math.ceil(d.cash / k) * k)])].slice(0, 4).map((v, i) => `<button type="button" data-aksi="terima" data-n="${v}" aria-pressed="${v === d.terima}">${i ? F.rp(v) : 'Uang pas'}</button>`).join('')}</div>${isian('Uang yang diterima (boleh dilewati)', 'terima', { angka: 'uang', awal: 'Rp', nilai: UI.isiUang(d.terima), contoh: '0' })}<p id="kembalian" aria-live="polite">${kembalian()}</p></section>` : ''}
       <details class="lain" ${d.catatan ? 'open' : ''}><summary>Tambah catatan</summary>${isian('Catatan', 'catatan', { nilai: d.catatan, maks: 300 })}</details>`;
   }
-  const jualSelesai = s => `<div class="jual selesai">${ikon('cek')}<h1>Penjualan tersimpan</h1><p class="untuk">${s.antre ? '' : `Nota <b>${esc(s.kode)}</b>, `}${esc(S.draf.nama)}, <b>${F.rp(s.h.hargaJual)}</b></p>${s.antre ? '<p class="catat">Tersimpan di perangkat ini. Dikirim otomatis begitu internet kembali, dan nomor nota muncul saat itu.</p>' : S.draf.trf ? '<p class="catat">Transfer sudah dikirim ke Toko A untuk dicek. Hasilnya muncul di lonceng.</p>' : ''}<div class="tumpuk">${btn('jual-lagi', 'Jual lagi', { k: 'besar utama', i: 'input' })}${btn('nota', 'Lihat nota', { k: 'besar', id: s.id, i: 'laporan' })}${btn('buka', 'Selesai', { k: 'besar', n: sa() ? 'dashboard' : 'beranda', i: 'rumah' })}</div></div>`;
+  const jualSelesai = s => `<div class="jual selesai">${ikon('cek')}<h1>Penjualan tersimpan</h1><p class="untuk">${s.antre ? '' : `Nota <b>${esc(s.kode)}</b>, `}${esc(S.draf.nama)}, <b>${F.rp(s.h.hargaJual)}</b></p>${s.antre ? '<p class="catat">Tersimpan di perangkat ini. Dikirim otomatis begitu internet kembali, dan nomor nota muncul saat itu.</p>' : S.draf.trf ? '<p class="catat">Transfer sudah dikirim ke Toko A untuk dicek. Hasilnya muncul di lonceng.</p>' : ''}<div class="tumpuk">${btn('jual-lagi', 'Jual lagi', { k: 'besar utama', i: 'input' })}<div class="dua2">${btn('nota-cetak', 'Cetak nota', { k: 'besar', id: s.id, i: 'cetak' })}${btn('nota-wa', 'Kirim WhatsApp', { k: 'besar', id: s.id, i: 'wa' })}</div>${btn('nota', 'Lihat nota', { k: 'besar', id: s.id, i: 'laporan' })}${btn('buka', 'Selesai', { k: 'besar', n: sa() ? 'dashboard' : 'beranda', i: 'rumah' })}</div></div>`;
 
   /* ================= DATA PENJUALAN ================= */
   function data() {
@@ -288,5 +303,5 @@
     return kepala('Pengaturan', '', btn('sandi', 'Ganti kata sandi', { i: 'kunci' })) + `<div class="barper">${segmen('atr-tab', [['perusahaan', 'Perusahaan dan rumus'], ['toko', 'Toko'], ['pengguna', 'Pengguna'], ['aktivitas', 'Riwayat aktivitas']], S.atr)}</div>` + isi[S.atr]();
   }
 
-  window.Hal = { dashboard, input, data, stok, bayar, piutang, laporan, verifikasi, beranda, saran, ringkasBarang, atur: aturan, hitungDraf, drafBaru, pusat, langkahOk, isiLaporan, geserPeriode, tokoAktif, daftarToko, sa, btn, aksiBayar, infoBayar, cid, ROLE };
+  window.Hal = { dashboard, input, data, stok, bayar, piutang, laporan, verifikasi, beranda, saran, ringkasBarang, notaSamping, kembalian, atur: aturan, hitungDraf, drafBaru, pusat, langkahOk, isiLaporan, geserPeriode, tokoAktif, daftarToko, sa, btn, aksiBayar, infoBayar, cid, ROLE };
 })();
