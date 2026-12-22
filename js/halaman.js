@@ -31,7 +31,8 @@
       ${mt.length ? `<a class="kabar merah" href="#/verifikasi">${ikon('verifikasi')}<span><b>${mt.length} transfer menunggu</b> ${F.rp(total(mt, 'nominal'))} belum Anda konfirmasi</span>${ikon('kanan')}</a>` : ''}
       <section class="seksi uang"><h2>Uang masuk ${S.ring === 'hari' ? 'hari ini' : 'bulan ini'}</h2>${angka([['Cash', F.rp(b.cash)], ['Transfer diterima Pusat', F.rp(b.trf)], ['Transfer menunggu verifikasi', F.rp(b.trfTunggu)], ['Cek/giro cair', F.rp(b.giro)]], 'kisi')}</section>
       <section class="seksi posisi"><h2>Posisi usaha</h2>${angka([['Stok tersedia', F.num(AJ.stokKini('')) + ' Kg'], ['Piutang pelanggan', F.rp(pu.total)], ['Total modal terjual', F.rp(r.modal)], ['Total Fee', F.rp(r.fee), r.fee < 0 ? 'min' : '']], 'kisi')}</section>
-      <section class="seksi graf"><h2>Penjualan 14 hari terakhir</h2>${H.grafikHari(14)}</section></div>`;
+      <section class="seksi graf"><h2>Penjualan 14 hari terakhir</h2>${H.grafikHari(14)}</section>
+      <section class="seksi pertoko"><h2>Pendapatan harian per toko</h2><p class="redup kecilkan">Total harga jual, 7 hari terakhir</p>${H.grafikToko(7)}</section></div>`;
   };
 
   /* ---------- CABANG ---------- */
@@ -71,9 +72,10 @@
   };
 
   /* ---------- RIWAYAT TRANSAKSI ---------- */
+  HL.notaRiwayat = () => { const p = H.rentang(S.per), q = S.cari.trim().toLowerCase(); return AJ.notaPeriode(H.cakup(), p.dari, p.sampai).filter(n => !q || (n.nama + ' ' + n.kode).toLowerCase().includes(q)).reverse(); };
   HL.riwayat = () => {
-    const p = H.rentang(S.per), q = S.cari.trim().toLowerCase(), a = AJ.notaPeriode(H.cakup(), p.dari, p.sampai).filter(n => !q || (n.nama + ' ' + n.kode).toLowerCase().includes(q)).reverse(), r = AJ.rekapNota(a), hl = UI.halaman(a, S.n);
-    return judul('Riwayat transaksi', H.kasir() ? '' : 'menu') + H.belah(H.pilihCabang() + H.periode('per') + H.kotakCari('Cari pelanggan atau nomor nota') + (a.length ? angka([['Kg keluar', F.num(r.kg) + ' Kg'], ['Penjualan', F.rp(r.jual)], ['Transaksi', r.nota]], 'jajar garis') : ''), a.length ? H.tabelNota(hl.isi) + '<div class="hanyahp">' + H.perHari(hl.isi, n => n.tanggal, H.kartuNota, b => F.num(AJ.bulat(total(b, 'kg'))) + ' Kg') + '</div>' + UI.pager(hl) : UI.kosong(q ? 'Tidak ada transaksi yang cocok.' : 'Belum ada transaksi pada periode ini.'));
+    const q = S.cari.trim(), a = HL.notaRiwayat(), r = AJ.rekapNota(a), hl = UI.halaman(a, S.n);
+    return judul('Riwayat transaksi', H.kasir() ? '' : 'menu', a.length ? btn('kw-pilih', 'Kuitansi', { i: 'cetak', k: 'kecil' }) : '') + H.belah(H.pilihCabang() + H.periode('per') + H.kotakCari('Cari pelanggan atau nomor nota') + (a.length ? angka([['Kg keluar', F.num(r.kg) + ' Kg'], ['Penjualan', F.rp(r.jual)], ['Transaksi', r.nota]], 'jajar garis') : ''), a.length ? H.tabelNota(hl.isi) + '<div class="hanyahp">' + H.perHari(hl.isi, n => n.tanggal, H.kartuNota, b => F.num(AJ.bulat(total(b, 'kg'))) + ' Kg') + '</div>' + UI.pager(hl) : UI.kosong(q ? 'Tidak ada transaksi yang cocok.' : 'Belum ada transaksi pada periode ini.'));
   };
 
   /* ---------- PELANGGAN ---------- */
@@ -161,10 +163,14 @@
     return judul('Pengaturan sistem', 'menu') + (a('modeFee') !== 'KG' ? `<div class="kabar oranye">${ikon('peringatan')}<span><b>Rumus Fee belum sesuai</b> Rumus yang benar: Fee = Harga − MD per Kg. ${btn('rumus-baku', 'Pakai rumus ini', { k: 'kecil' })}</span></div>` : '') +
       `<form id="f-atur" class="susun">${isian('Nama perusahaan', 'perusahaan', { nilai: a('perusahaan'), wajib: 1, maks: 60, ket: 'Tampil di nota dan laporan.' })}${isian('Sebutan wadah', 'wadah', { nilai: a('wadah'), wajib: 1, maks: 12, ket: 'Contoh: Jrg atau Jerigen.' })}${cek('feeKaryawan', a('feeKaryawan') !== '0', 'Admin cabang dan kasir boleh melihat MD dan Fee', 'Bila dimatikan, modal dan fee tidak dikirim sama sekali ke perangkat mereka.')}${cek('stokMinus', a('stokMinus') === '1', 'Boleh menjual melebihi stok', 'Biasanya dimatikan supaya stok tidak minus.')}<button class="btn utama lebar"><span>Simpan pengaturan</span></button></form>`;
   };
+  /** Kolom audit: [waktu, pengguna, role, tokoId, aksi, objek, detail]. */
   HL.aktivitas = () => {
     const a = S.audit; if (!a) return judul('Catatan aktivitas', 'menu') + '<div class="memuat" role="status">Memuat catatan…</div>';
-    const q = S.cari.trim().toLowerCase(), b = a.filter(x => !q || x.join(' ').toLowerCase().includes(q)), hl = UI.halaman(b, S.n);
-    return judul('Catatan aktivitas', 'menu') + H.kotakCari('Cari nama, tindakan, atau nota') + daftar(hl.isi.map(x => baris({ atas: esc(UI.JUDUL(x[5] || '')) + (x[6] ? ' ' + esc(x[6]) : ''), bawah: `${esc(x[2])}, ${F.waktu(x[1])}${x[7] ? '<br>' + esc(x[7]) : ''}` })), 'Belum ada aktivitas.') + UI.pager(hl);
+    const peran = r => H.ROLE[r] || (r === 'verifikator' ? 'Verifikator' : ''), rapi = a.map(([waktu, nama, role, toko, aksi, objek, detail]) => {
+      const t = AJ.ambil('Toko', toko); return { waktu, nama, aksi: UI.JUDUL(aksi || ''), objek, siapa: [...new Set([nama, peran(role), t && t.nama].filter(Boolean))].join(', '), detail: / PENGGUNA$/.test(aksi) ? String(detail).replace(/^(superadmin|operator|kasir)\b/, r => H.ROLE[r]) : String(detail || '').replace(/ -> /g, ' menjadi ') };
+    });
+    const q = S.cari.trim().toLowerCase(), b = rapi.filter(x => !q || Object.values(x).join(' ').toLowerCase().includes(q)), hl = UI.halaman(b, S.n);
+    return judul('Catatan aktivitas', 'menu') + H.kotakCari('Cari nama, tindakan, atau nota') + daftar(hl.isi.map(x => baris({ atas: esc(x.aksi) + (x.objek ? ': ' + esc(x.objek) : ''), bawah: `${esc(x.siapa)}<br>${F.waktu(x.waktu)}${x.detail ? '<br>' + esc(x.detail) : ''}` })), 'Belum ada aktivitas.') + UI.pager(hl);
   };
-  HL.akun = () => { const p = window.AJPasang, ios = /iphone|ipad/i.test(navigator.userAgent); return judul('Profil pengguna', 'menu') + `<div class="orang"><i>${esc(S.user.nama.charAt(0).toUpperCase())}</i><div><h2>${esc(S.user.nama)}</h2><p>${esc(S.user.username)}, ${H.ROLE[S.user.role] || 'Admin Cabang'}</p><p>${esc(namaToko(H.unit()))}</p></div></div><div class="daftar menuisi">${baris({ aksi: 'sandi', ikon: 'kunci', atas: 'Ganti kata sandi', panah: 1 })}${p ? baris({ aksi: 'pasang', ikon: 'rumah', atas: 'Pasang di layar utama', panah: 1 }) : ios && !navigator.standalone ? baris({ ikon: 'rumah', atas: 'Pasang di layar utama', bawah: 'Di Safari, ketuk Bagikan lalu Tambah ke Layar Utama' }) : ''}${baris({ aksi: 'keluar', ikon: 'keluar', warna: 'merah', atas: 'Keluar' })}</div><p class="redup tengah">Versi 2026.12.23.13</p>`; };
+  HL.akun = () => { const p = window.AJPasang, ios = /iphone|ipad/i.test(navigator.userAgent); return judul('Profil pengguna', 'menu') + `<div class="orang"><i>${esc(S.user.nama.charAt(0).toUpperCase())}</i><div><h2>${esc(S.user.nama)}</h2><p>${esc(S.user.username)}, ${H.ROLE[S.user.role] || 'Admin Cabang'}</p><p>${esc(namaToko(H.unit()))}</p></div></div><div class="daftar menuisi">${baris({ aksi: 'sandi', ikon: 'kunci', atas: 'Ganti kata sandi', panah: 1 })}${p ? baris({ aksi: 'pasang', ikon: 'rumah', atas: 'Pasang di layar utama', panah: 1 }) : ios && !navigator.standalone ? baris({ ikon: 'rumah', atas: 'Pasang di layar utama', bawah: 'Di Safari, ketuk Bagikan lalu Tambah ke Layar Utama' }) : ''}${baris({ aksi: 'keluar', ikon: 'keluar', warna: 'merah', atas: 'Keluar' })}</div><p class="redup tengah">Versi 2026.12.23.15</p>`; };
 })();

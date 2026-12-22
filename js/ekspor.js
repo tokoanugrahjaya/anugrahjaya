@@ -22,7 +22,7 @@
       const ws = wb.addWorksheet(b.nama.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), { views: [{ state: 'frozen', ySplit: 3 }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '3:3' } });
       ws.columns = LEBAR.map(width => ({ width }));
       ws.getRow(1).height = 62; ws.getRow(2).height = 20;
-      ws.addImage(img, { tl: { col: 0.15, row: 0.08 }, ext: { width: 124, height: 78 } });
+      ws.addImage(img, { tl: { col: 0.15, row: 0.08 }, ext: { width: 124, height: 76 } });
       ws.mergeCells('D1:T1'); ws.getCell('D1').value = l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'); ws.getCell('D1').font = { name: 'Poppins', size: 16, bold: true, color: { argb: 'FF00214D' } }; ws.getCell('D1').alignment = { vertical: 'middle' };
       ws.mergeCells('D2:T2'); ws.getCell('D2').value = b.nama + '  |  Periode: ' + l.periode; ws.getCell('D2').font = font;
       const kp = ws.getRow(3); kp.height = 22;
@@ -62,7 +62,7 @@
   async function buatPdf(l) {
     await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/jspdf.plugin.autotable.min.js');
     const d = new jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true }), gb = await ambilLogo(), L = 297, navy = [0, 33, 77];
-    const kepala = nama => { d.addImage(gb, 'PNG', 8, 5, 28.5, 18, 'logo', 'FAST'); d.setTextColor(...navy).setFont('helvetica', 'bold').setFontSize(13).text(l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'), 41, 12); d.setTextColor(60).setFont('helvetica', 'normal').setFontSize(9).text(nama + '   |   Periode: ' + l.periode, 41, 18); };
+    const kepala = nama => { d.addImage(gb, 'PNG', 8, 5, 28.5, 17.5, 'logo', 'FAST'); d.setTextColor(...navy).setFont('helvetica', 'bold').setFontSize(13).text(l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'), 41, 12); d.setTextColor(60).setFont('helvetica', 'normal').setFontSize(9).text(nama + '   |   Periode: ' + l.periode, 41, 18); };
     const ang = (t, v) => t === 'uang' ? F.num(Math.round(v)) : F_(t, v), F_ = UI.fmt;
     l.lembar.forEach((b, i) => {
       if (i) d.addPage();
@@ -91,7 +91,7 @@
     await skrip('js/vendor/exceljs.min.js');
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(l.judul.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: l.kolom.length > 5 ? 'landscape' : 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '4:4' } }), font = { name: 'Poppins', size: 11 }, g = { style: 'thin', color: { argb: 'FFB8C0CC' } }, kotak = { top: g, left: g, bottom: g, right: g };
     ws.columns = l.kolom.map((k, i) => ({ width: k[1] === 'uang' ? 18 : ANGKA.has(k[1]) || k[1] === 'tgl' ? 14 : Math.min(44, Math.max(k[0].length + 4, 14, ...l.baris.slice(0, 400).map(b => String(b[i] ?? '').length + 3))) }));
-    ws.getRow(1).height = 62; ws.addImage(wb.addImage({ base64: await ambilLogo(), extension: 'png' }), { tl: { col: 0.1, row: 0.06 }, ext: { width: 124, height: 78 } });
+    ws.getRow(1).height = 62; ws.addImage(wb.addImage({ base64: await ambilLogo(), extension: 'png' }), { tl: { col: 0.1, row: 0.06 }, ext: { width: 124, height: 76 } });
     ws.getCell('A2').value = l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'); ws.getCell('A2').font = { name: 'Poppins', size: 14, bold: true, color: { argb: 'FF00214D' } }; ws.getCell('A3').value = l.toko + '  |  ' + l.periode; ws.getCell('A3').font = font;
     const isi = (r, a, tebal, latar) => a.forEach((v, i) => { const c = ws.getRow(r).getCell(i + 1), t = l.kolom[i][1]; c.value = t === 'tgl' && /^\d{4}-/.test(v) ? new Date(v + 'T00:00:00Z') : v; c.font = Object.assign({ bold: !!tebal }, font); c.border = kotak; if (r > 4 && NF[t]) c.numFmt = NF[t]; c.alignment = { horizontal: ANGKA.has(t) ? 'right' : 'left', vertical: 'middle' }; if (latar) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: latar } }; });
     isi(4, l.kolom.map(k => k[0]), 1, 'FFE6ECF5'); l.baris.forEach((b, i) => isi(i + 5, b)); const akhir = l.baris.length + 4;
@@ -104,7 +104,7 @@
     const lebar = l.kolom.length > 5, d = new jspdf.jsPDF({ orientation: lebar ? 'landscape' : 'portrait', unit: 'mm', format: 'a4', compress: true }), L = lebar ? 297 : 210, gb = await ambilLogo(), nilai = (k, v) => v === '' || v == null ? '' : UI.fmt(k[1], v), rata = { fontSize: 9, cellPadding: 1.7, textColor: 30, lineColor: [205, 212, 222], lineWidth: 0.1 };
     d.autoTable({ startY: 29, margin: { top: 29, left: 10, right: 10, bottom: 12 }, theme: 'grid', showFoot: 'lastPage', head: [l.kolom.map(k => k[0])], body: l.baris.length ? l.baris.map(b => b.map((v, i) => String(nilai(l.kolom[i], v)))) : [[{ content: 'Tidak ada data pada periode ini.', colSpan: l.kolom.length }]], foot: l.kaki ? [l.kaki.map((v, i) => i ? String(nilai(l.kolom[i], v)) : v)] : [],
       styles: rata, headStyles: { fillColor: [0, 33, 77], textColor: 255 }, footStyles: { fillColor: [230, 236, 245], textColor: 30 }, columnStyles: Object.fromEntries(l.kolom.map((k, i) => [i, { halign: ANGKA.has(k[1]) ? 'right' : 'left' }])), didParseCell: c => { if (c.section !== 'body' && l.kolom[c.column.index] && ANGKA.has(l.kolom[c.column.index][1])) c.cell.styles.halign = 'right'; },
-      didDrawPage: () => { d.addImage(gb, 'PNG', 10, 6, 28.5, 18, 'logo', 'FAST'); d.setTextColor(0, 33, 77).setFont('helvetica', 'bold').setFontSize(13).text(l.judul.toUpperCase(), 43, 13); d.setTextColor(60).setFont('helvetica', 'normal').setFontSize(9.5).text(AJ.atur('perusahaan') + ', ' + l.toko + '   |   ' + l.periode, 43, 19); } });
+      didDrawPage: () => { d.addImage(gb, 'PNG', 10, 6, 28.5, 17.5, 'logo', 'FAST'); d.setTextColor(0, 33, 77).setFont('helvetica', 'bold').setFontSize(13).text(l.judul.toUpperCase(), 43, 13); d.setTextColor(60).setFont('helvetica', 'normal').setFontSize(9.5).text(AJ.atur('perusahaan') + ', ' + l.toko + '   |   ' + l.periode, 43, 19); } });
     kakiPdf(d, L); return d;
   }
   const unduhPdf = async l => unduh((await tabelPdf(l)).output('blob'), namaBerkas(l) + '.pdf');
@@ -130,19 +130,31 @@
     await skrip('js/vendor/jspdf.umd.min.js'); const x = barisNota(n), L = 80, buat = t => { const d = new jspdf.jsPDF({ unit: 'mm', format: [L, t], compress: true }); return d; }, gb = await ambilLogo();
     const gambar = d => {
       let y = 6; const T = (s, o) => { o = o || {}; d.setFont('helvetica', o.b ? 'bold' : 'normal').setFontSize(o.s || 9).setTextColor(20); d.splitTextToSize(String(s), L - 12).forEach(b => { d.text(b, o.c ? L / 2 : 6, y, { align: o.c ? 'center' : 'left' }); y += (o.s || 9) * 0.45; }); }, dua = (a, b, o) => { o = o || {}; d.setFont('helvetica', o.b ? 'bold' : 'normal').setFontSize(o.s || 9).setTextColor(20); const kn = String(b), lb = d.splitTextToSize(String(a), L - 16 - d.getTextWidth(kn)); d.text(kn, L - 6, y, { align: 'right' }); lb.forEach(z => { d.text(z, 6, y); y += (o.s || 9) * 0.47; }); }, garis = () => { d.setLineDashPattern([1, 1], 0).setLineWidth(0.2).line(6, y - 1.5, L - 6, y - 1.5); y += 3; };
-      d.addImage(gb, 'PNG', 24, y, 32, 20.2, 'logo', 'FAST'); y += 25; T(x.t.nama || '', { c: 1, b: 1 }); if (x.t.alamat) T(x.t.alamat, { c: 1, s: 8 }); if (x.t.telepon) T('Telp. ' + x.t.telepon, { c: 1, s: 8 }); y += 1; garis();
+      d.addImage(gb, 'PNG', 24, y, 32, 19.6, 'logo', 'FAST'); y += 25; T(x.t.nama || '', { c: 1, b: 1 }); if (x.t.alamat) T(x.t.alamat, { c: 1, s: 8 }); if (x.t.telepon) T('Telp. ' + x.t.telepon, { c: 1, s: 8 }); y += 1; garis();
       dua('No. nota', x.kode); dua('Tanggal', x.tgl); dua('Pembeli', n.nama); garis(); x.items.forEach(i => { dua(i.nama, i.jumlah, { b: 1 }); T(i.rinci, { s: 8 }); }); garis(); dua('TOTAL', F.rp(n.hargaJual), { b: 1, s: 11 }); garis();
       x.b.forEach(b => dua(b[0], F.rp(b[1]))); dua(n.sisa > 0 ? 'Sisa sekarang' : 'Status', n.sisa > 0 ? F.rp(n.sisa) : 'LUNAS'); if (n.lama > 0) { dua('Sisa nota lama', F.rp(n.lama)); dua('Total sisa', F.rp(n.totalSisa), { b: 1 }); } garis(); T('Terima kasih', { c: 1 }); return y + 4;
     };
     const d = buat(gambar(buat(400))); gambar(d); unduh(d.output('blob'), ('Nota ' + x.kode + ' ' + n.nama).replace(/[^\w .-]+/g, '-') + '.pdf');
   }
   function teksNota(n) {
-    const x = barisNota(n);
-    return [`*${AJ.atur('perusahaan')}* - ${x.t.nama || ''}`, `Nota: ${x.kode}`, x.tgl, '', `Pembeli: ${n.nama}`, ...x.items.map(i => `${i.nama}: ${i.rinci} = ${i.jumlah}`), `*Total: ${F.rp(n.hargaJual)}*`, ...x.b.map(y => `${y[0]}: ${F.rp(y[1])}`), n.sisa > 0 ? `Sisa sekarang: ${F.rp(n.sisa)}` : 'Status: LUNAS', ...(n.lama > 0 ? [`Sisa nota lama: ${F.rp(n.lama)}`, `*Total sisa: ${F.rp(n.totalSisa)}*`] : []), '', 'Terima kasih.'].join('\n');
+    const x = barisNota(n), u = tautan(n.kunci);
+    return [`*${AJ.atur('perusahaan')}* - ${x.t.nama || ''}`, `Nota: ${x.kode}`, x.tgl, '', `Pembeli: ${n.nama}`, ...x.items.map(i => `${i.nama}: ${i.rinci} = ${i.jumlah}`), `*Total: ${F.rp(n.hargaJual)}*`, ...x.b.map(y => `${y[0]}: ${F.rp(y[1])}`), n.sisa > 0 ? `Sisa sekarang: ${F.rp(n.sisa)}` : 'Status: LUNAS', ...(n.lama > 0 ? [`Sisa nota lama: ${F.rp(n.lama)}`, `*Total sisa: ${F.rp(n.totalSisa)}*`] : []), ...(u ? ['', 'Lihat atau simpan kuitansi:', u] : []), '', 'Terima kasih.'].join('\n');
   }
-  function waNota(n) {
-    let h = String((AJ.ambil('Pelanggan', n.pelangganId) || {}).telepon || '').replace(/\D/g, ''); if (h.startsWith('0')) h = '62' + h.slice(1); else if (h.startsWith('8')) h = '62' + h;
-    window.open('https://wa.me/' + h + '?text=' + encodeURIComponent(teksNota(n)), '_blank', 'noopener');
+  /* ---------- kuitansi A4 ---------- */
+  /** Alamat kuitansi untuk pelanggan. Kuncinya acak dari server, jadi baru ada setelah nota terkirim. */
+  const tautan = kunci => kunci ? new URL('kuitansi.html#' + kunci, location.href.split('#')[0]).href : '';
+  const tokoKw = id => { const t = AJ.ambil('Toko', id) || {}; return { nama: t.nama || '', alamat: t.alamat || '', telepon: t.telepon || '' }; };
+  const bayarKw = b => ({ metode: b.metode, nominal: b.nominal, final: AJ.FINAL.has(b.status) ? 1 : 0 }), umum = o => ({ id: o.id, tanggal: o.tanggal, dibuat: o.dibuat, oleh: o.dibuatOleh, perusahaan: AJ.atur('perusahaan'), wadah: AJ.atur('wadah'), toko: tokoKw(o.tokoId), tautan: tautan(o.kunci) });
+  const kuitansiNota = n => Object.assign(umum(n), { jenis: 'NOTA', kode: n.kode === 'Belum terkirim' ? 'MENYUSUL' : n.kode, nama: n.nama, items: n.items.map(i => ({ nama: i.namaBarang, jrg: i.jrg, isi: i.isi, kg: i.kg, harga: i.harga, jumlah: i.hargaJual, langsung: i.langsung || 0 })), total: n.hargaJual, bayar: n.bayar.filter(b => !AJ.GAGAL.has(b.status)).map(bayarKw), sisa: n.sisa, lama: n.lama, totalSisa: n.totalSisa });
+  function kuitansiLunas(b) { const c = AJ.hitung().pel.get(b.pelangganId), x = c && c.buku.find(y => y.b && y.b.id === b.id), akhir = x ? x.saldo : 0; return Object.assign(umum(b), { jenis: 'PELUNASAN', kode: '', nama: b.pelanggan, items: [], total: 0, bayar: [bayarKw(b)], sisa: -b.nominal, lama: akhir + b.nominal, totalSisa: akhir }); }
+  async function pdfKuitansi(daftar, per, rangkap) { await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/qrcode.js'); return Kuitansi.pdf(daftar, per, rangkap, await ambilLogo()); }
+  const cetakKuitansi = async (d, per, r) => bukaCetak(await pdfKuitansi(d, per, r));
+  const unduhKuitansi = async (d, per, r) => { const k = d.map(Kuitansi.rapikan); unduh((await pdfKuitansi(d, per, r)).output('blob'), (k.length > 1 ? 'Kuitansi AJ ' + k.length + ' transaksi ' + AJ.kini() : 'Kuitansi ' + k[0].nomor + ' ' + k[0].nama).replace(/[^\w .-]+/g, '-') + '.pdf'); };
+  function kirimWa(pelangganId, teks) {
+    let h = String((AJ.ambil('Pelanggan', pelangganId) || {}).telepon || '').replace(/\D/g, ''); if (h.startsWith('0')) h = '62' + h.slice(1); else if (h.startsWith('8')) h = '62' + h;
+    window.open('https://wa.me/' + h + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
   }
-  window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, unduhNota, waNota };
+  const waNota = n => kirimWa(n.pelangganId, teksNota(n));
+  function waLunas(b) { const k = Kuitansi.rapikan(kuitansiLunas(b)); kirimWa(b.pelangganId, [`*${k.perusahaan}* - ${k.toko.nama}`, `Pelunasan: ${k.nomor}`, k.tanggalKata, '', `Pelanggan: ${k.nama}`, ...k.rinci.map(x => `${x[0]}: ${F.rp(x[1])}`), `*${k.status}*`, ...(k.tautan ? ['', 'Lihat atau simpan kuitansi:', k.tautan] : []), '', 'Terima kasih.'].join('\n')); }
+  window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, unduhNota, waNota, waLunas, kuitansiNota, kuitansiLunas, cetakKuitansi, unduhKuitansi, pdfKuitansi };
 })();

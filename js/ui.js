@@ -124,7 +124,7 @@ const puncak = s.nilai.indexOf(Math.max(...s.nilai)), px = ki + w * (puncak + 0.
       o.seri.forEach((s, j) => s.nilai.forEach((v, i) => { if (!v) return; const x = ki + w * (i + 0.5) - grup / 2 + j * (lb + 2), a = y(Math.max(v, 0)), h = Math.max(1, Math.abs(y(v) - y(0))), r = Math.min(4, lb / 2, h); g += v > 0 ? `<path d="M${x},${a + h}V${a + r}Q${x},${a} ${x + r},${a}H${x + lb - r}Q${x + lb},${a} ${x + lb},${a + r}V${a + h}Z" fill="${s.warna}"/>` : `<rect x="${x}" y="${y(0)}" width="${lb}" height="${h}" fill="${s.warna}"/>`; }));
     }
     g += o.label.map((l, i) => { const ada = o.seri.some(s => s.nilai[i] !== null); return ada ? `<rect class="sorot" x="${ki + w * i}" y="${at}" width="${w}" height="${tinggi}" tabindex="-1" data-tip="${esc(`${(o.judul || o.label)[i]}|` + o.seri.map(s => `${s.nama}: ${o.fmtPenuh(s.nilai[i])}`).join('|'))}"/>` : ''; }).join('');
-    return `${o.seri.length > 1 ? `<div class="legenda">${o.seri.map(s => `<span><i style="background:${s.warna}"></i>${esc(s.nama)}</span>`).join('')}</div>` : ''}<svg class="grafik" viewBox="0 0 ${L} ${T}" role="img" aria-label="${esc(o.nama)}">${g}</svg>`;
+    return `${o.seri.length > 1 ? `<div class="legenda">${o.seri.map(s => `<span><i style="background:${s.warna}"></i>${esc(s.nama)}${o.jumlah ? ` <b>${o.fmtPenuh(s.nilai.reduce((a, b) => a + b, 0))}</b>` : ''}</span>`).join('')}</div>` : ''}<svg class="grafik" viewBox="0 0 ${L} ${T}" role="img" aria-label="${esc(o.nama)}">${g}</svg>`;
   }
   const tip = document.createElement('div'); tip.id = 'tip'; document.body.append(tip);
   document.addEventListener('pointermove', e => {
