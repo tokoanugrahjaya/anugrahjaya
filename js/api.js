@@ -123,7 +123,8 @@
     jalan = (async () => { try { if (navigator.locks) await navigator.locks.request('aj-kirim', kerja); else await kerja(); } catch (e) { if (!e.kode) console.warn(e.message); } finally { jalan = null; } })();
     return jalan;
   }
-  function mulai() { clearInterval(jam); jam = setInterval(() => { if (!document.hidden || Antre.daftar().some(x => !x.gagal)) cek(); }, CFG.JEDA || 15000); }
+  function mulai() { clearInterval(jam); let putar = 0; jam = setInterval(() => { putar++;   // tab yang sedang tidak dilihat tetap diperiksa semenit sekali supaya pemberitahuan berdering
+    if (!document.hidden || putar % 4 === 0 || Antre.daftar().some(x => !x.gagal)) cek(); }, CFG.JEDA || 15000); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) cek(); });
   addEventListener('online', cek); addEventListener('offline', () => setPutus(true));
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => null);

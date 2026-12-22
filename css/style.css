@@ -1,4 +1,4 @@
-/* ANUGRAH JAYA, sistem tampilan 2026.12.23.31
+/* ANUGRAH JAYA, sistem tampilan 2026.12.23.32
    Putih sebagai dasar, navy untuk struktur, merah hanya untuk tindakan utama dan minyak yang keluar. */
 @font-face { font-family: Jakarta; src: url(../font/jakarta.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
@@ -78,7 +78,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .angka > div { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--garis); } .angka > div:last-child { border: 0; } .angka dt { color: var(--redup); font-size: 15px; } .angka dd { font-weight: 700; text-align: right; }
 .angka .besar dt { color: var(--teks); font-weight: 700; } .angka .besar dd { font-size: 21px; font-weight: 800; letter-spacing: -.02em; color: var(--navy); } .angka .tebal dd { color: var(--navy); font-weight: 800; } .angka .min dd { color: var(--merah); } .angka .plus dd { color: var(--hijau); }
 .angka.kisi { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--garis); } .angka.kisi > div { display: block; padding: 13px 12px 13px 0; border-bottom: 1px solid var(--garis); } .angka.kisi > div:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--garis); } .angka.kisi > div:nth-child(odd):last-child { grid-column: 1 / -1; }
-.angka.kisi dt { font-size: 14px; line-height: 1.35; } .angka.kisi dd { text-align: left; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; color: var(--navy); overflow-wrap: anywhere; } .angka.kisi .besar dt { color: var(--redup); font-weight: 500; } .angka.kisi .besar dd { font-size: 19px; } .angka.kisi .min dd { color: var(--merah); }
+.angka.kisi dt { font-size: 14px; line-height: 1.35; } .angka.kisi dd { text-align: left; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; color: var(--navy); overflow-wrap: anywhere; } .angka.kisi .besar dt { color: var(--redup); font-weight: 500; } .angka.kisi .min dd { color: var(--merah); }
 .angka.jajar { display: flex; flex-wrap: wrap; gap: 8px 22px; } .angka.jajar > div { display: block; padding: 0; border: 0; } .angka.jajar dt { font-size: 13.5px; } .angka.jajar dd { text-align: left; font-size: 16px; } .angka.garis { padding: 12px 0; border: solid var(--garis); border-width: 1px 0; } .angka.garis dd { color: var(--navy); font-weight: 800; }
 .papan:not(.terang) .angka dt { color: #d7e0ee; } .papan:not(.terang) .angka dd { color: #fff; } .papan.ringkas { padding-block: 6px 10px; } .papan.ringkas .angka.kisi { border-top: 0; } .papan.ringkas .angka > div:nth-last-child(-n+2):nth-child(odd), .papan.ringkas .angka > div:last-child { border-bottom: 0; } .papan.ringkas .angka.kisi > div { border-color: #d3dae5; }
 .daftar { border-top: 1px solid var(--garis); }
@@ -317,3 +317,5 @@ body[data-hal=akun] #isi { min-height: calc(100dvh - 62px); } .kakiweb { margin-
 .papan.terang p, .papan.utang p, .orang p, .masuk h1 + p { font-size: 13.5px; } .masuk .btn .ik { width: 22px; height: 22px; }
 /* Dua kartu Profil sama tinggi */
 @media (min-width: 1024px) { .duakolom:has(.kolom + .kolom) { align-items: stretch; } .duakolom:has(.kolom + .kolom) > .kolom { align-content: stretch; } .duakolom:has(.kolom + .kolom) > .kolom:first-child { grid-template-rows: auto 1fr; } }
+/* Lonceng bergoyang selama ada pemberitahuan yang belum dibuka */
+@keyframes goyang { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } } .lonceng.dering { color: var(--merah); } .lonceng.dering .ik { transform-origin: 50% 10%; animation: goyang 1.4s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .lonceng.dering .ik { animation: none; } }

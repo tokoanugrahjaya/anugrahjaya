@@ -64,7 +64,7 @@
     const h1 = $('#isi h1'); document.title = (h1 && S.hal !== 'beranda' ? h1.textContent : (NAV().find(x => x[0] === S.hal) || ['', 'ANUGRAH JAYA'])[1]) + ' | ANUGRAH JAYA'; lencana();
   }
   function lencana() {
-    const n = AJ.semua('Notifikasi').filter(x => !x.dibacaOleh).length, e = $('#n-notif'); if (e) e.textContent = n > 99 ? '99+' : n || '';
+    const n = AJ.semua('Notifikasi').filter(x => !x.dibacaOleh).length, e = $('#n-notif'); if (e) e.textContent = n > 99 ? '99+' : n || ''; if (!n) Bunyi.henti(); else if (Bunyi.aktif()) Bunyi.goyang(true); document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\) /, '');
     $$('.hitung').forEach(v => { v.textContent = AJ.semua('Pembayaran').filter(b => b.metode === 'TRANSFER' && b.status === ST.TUNGGU && !b.lokal).length || ''; }); status();
   }
   function status() {
@@ -73,8 +73,9 @@
     e.innerHTML = g || p || a.length ? `<span>${g ? `<b>${g} catatan ditolak.</b> Perlu diperiksa.` : p ? '<b>Tanpa internet.</b> Kasir tetap bisa dipakai.' : 'Mengirim catatan…'}</span>${a.length ? `<button type="button" data-aksi="antrean">${a.length} belum terkirim</button>` : ''}` : '';
   }
   function lembarNotif() {
+    Bunyi.henti();
     const a = AJ.semua('Notifikasi').sort((x, y) => x.waktu < y.waktu ? 1 : -1).slice(0, 60), W = { MASUK: 'hijau', BELUM: 'merah', PERIKSA: 'oranye', BARU: 'oranye' }, I = { MASUK: 'terima', BELUM: 'tolak', PERIKSA: 'jam', BARU: 'transfer' };
-    dialog('Notifikasi', (a.some(n => !n.dibacaOleh) ? btn('baca-semua', 'Tandai semua sudah dibaca', { k: 'kecil' }) : '') + H.daftar(a.map(n => `<button type="button" class="baris notif ${n.dibacaOleh ? '' : 'baru'}" data-aksi="notif" data-id="${n.id}"><i class="bul ${W[n.jenis] || ''}">${ikon(I[n.jenis] || 'lonceng')}</i><span class="kr"><span>${esc(n.pesan)}</span><small>${F.waktu(n.waktu)}</small></span></button>`), 'Belum ada notifikasi.'), { buka: lembarNotif });
+    dialog('Notifikasi', (a.some(n => !n.dibacaOleh) ? btn('baca-semua', 'Tandai semua sudah dibaca', { k: 'kecil' }) : '') + H.daftar(a.map(n => `<button type="button" class="baris notif ${n.dibacaOleh ? '' : 'baru'}" data-aksi="notif" data-id="${n.id}"><i class="bul ${W[n.jenis] || ''}">${ikon(I[n.jenis] || 'lonceng')}</i><span class="kr"><span>${esc(UI.rapiRp(n.pesan))}</span><small>${F.waktu(n.waktu)}</small></span></button>`), 'Belum ada notifikasi.'), { buka: lembarNotif });
   }
 
   /* ---------- rincian ---------- */
@@ -212,6 +213,7 @@
     salin(el) { navigator.clipboard.writeText(el.dataset.n).then(() => toast('Tersalin.'), () => toast('Tidak bisa menyalin otomatis. Salin manual.', 'gagal')); },
     async 'rumus-baku'() { if (await yakin('Pakai rumus Fee per Kg?', 'Fee = Harga − MD, Total Fee = Fee × Kg. Nota yang sudah ada ikut dihitung ulang. Harga jual dan pembayaran tidak berubah.', 'Ya, pakai', { kelas: 'utama' })) sibuk(null, () => kirim('atur.simpan', { modeFee: 'KG', terapkan: true }, 'Rumus Fee diperbarui.')); },
     excel(el) { const k = el.dataset.n; sibuk(el, () => { const l = Laporan.ekspor(k); return l.dua ? Ekspor.excel(l) : Ekspor.tabelExcel(l); }); }, pdf(el) { const k = el.dataset.n; sibuk(el, () => { const l = Laporan.ekspor(k); return l.dua ? Ekspor.pdf(l) : Ekspor.tabelPdf(l); }); }, cetak(el) { const k = el.dataset.n; sibuk(el, () => { const l = Laporan.ekspor(k); return l.dua ? Ekspor.cetak(l) : Ekspor.cetakTabel(l); }); },
+    bunyi() { const v = !Bunyi.nyala(); Bunyi.atur(v); toast(v ? 'Dering pemberitahuan dinyalakan.' : 'Dering pemberitahuan dimatikan di perangkat ini.', 'info'); gambar(); },
     'baca-semua'(el) { sibuk(el, () => api('notif.baca', {})); }, notif(el) { const n = AJ.ambil('Notifikasi', el.dataset.id); if (!n.dibacaOleh) api('notif.baca', { id: n.id }).catch(e => toast(e.message, 'gagal')); tutup(); bukaNotif(n); },
     async pasang() { const p = window.AJPasang; if (p) { p.prompt(); await p.userChoice; window.AJPasang = null; gambar(); } },
     async keluar() {
@@ -221,14 +223,14 @@
     antrean() { daftarAntre(); }, 'antre-ulang'(el) { sibuk(el, async () => { await Antre.ulang(); if ($('#antrean')) Antre.daftar().length ? daftarAntre() : tutup(); }); },
     async 'antre-batal'(el) { const x = Antre.daftar().find(y => y.cid === el.dataset.id); if (x && await yakin('Batalkan catatan ini?', sebutAntre(x) + ' akan dihapus dari perangkat dan tidak dikirim.', 'Ya, batalkan')) { await Antre.batal(x.cid); toast('Catatan dibatalkan.'); } }
   };
-  async function keluar() { const u = S.user, kd = J.kunciDraf(); Sesi.simpan(null); await Gudang.hapus(AJApi.kunciData(u)); await Gudang.hapus(kd); AJ.kosongkan(); S.draf = null; S.hal = ''; layarMasuk(); }
+  async function keluar() { Bunyi.henti(); const u = S.user, kd = J.kunciDraf(); Sesi.simpan(null); await Gudang.hapus(AJApi.kunciData(u)); await Gudang.hapus(kd); AJ.kosongkan(); S.draf = null; S.hal = ''; layarMasuk(); }
   const sebutAntre = x => { const d = x.data, t = x.aksi === 'bayar.tambah' && (AJ.ambil('Transaksi', d.transaksiId) || {}); return x.aksi === 'trx.simpan' ? `Stok keluar ${F.num(AJ.bulat((d.items || [d]).reduce((s, i) => s + i.isi * i.jrg, 0)))} Kg ke ${d.pelangganNama}` : x.aksi === 'biaya.simpan' ? `Pengeluaran ${d.kategori} ${F.rp(d.nominal)}` : x.aksi === 'stok.simpan' ? `Stok ${d.kg > 0 ? 'masuk' : 'dikurangi'} ${F.num(Math.abs(d.kg))} Kg` : `Pembayaran ${UI.METODE[d.metode]} ${F.rp(d.nominal)} dari ${(AJ.ambil('Pelanggan', t.pelangganId || d.pelangganId) || {}).nama || 'pelanggan'}`; };
   function daftarAntre(pesan) {
     const a = Antre.daftar(); if (!a.length) return toast('Semua catatan sudah terkirim.');
     dialog('Belum terkirim', `<div id="antrean">${pesan ? `<p class="kabar merah">${ikon('peringatan')}<span>${esc(pesan)}</span></p>` : '<p>Tersimpan aman di perangkat ini dan terkirim sendiri saat internet kembali. Jangan hapus data browser sebelum semuanya terkirim.</p>'}${a.map(x => `<div class="satubayar"><div><b>${esc(sebutAntre(x))}</b></div><small>${F.waktu(x.waktu)}</small>${x.gagal ? `<p class="min">${esc(x.gagal)}</p>` : ''}<button type="button" class="tautan" data-aksi="antre-batal" data-id="${x.cid}">Batalkan</button></div>`).join('')}<footer>${btn('antre-ulang', 'Kirim sekarang', { k: 'utama lebar' })}</footer></div>`);
   }
   function bukaVer(b) { if (H.sa()) gantiMode('pusat'); S.ver = b && b.status === ST.PERIKSA ? 'periksa' : b && b.status === ST.MASUK ? 'terima' : b && b.status === ST.BELUM ? 'tolak' : 'tunggu'; S.cab = ''; S.n = 1; if (S.hal === 'verifikasi' && location.hash === '#/verifikasi') gambar(); else location.hash = '#/verifikasi'; S.cari = ''; }
-  function bukaNotif(n) { const b = AJ.ambil('Pembayaran', n.pembayaranId); if (n.tujuan === 'VERIFIKASI' && H.cekTransfer()) bukaVer(b); else if (b) lihatBayar(b.id); else if (n.transaksiId) lihatNota(n.transaksiId); }
+  function bukaNotif(n) { Bunyi.henti(); const b = AJ.ambil('Pembayaran', n.pembayaranId); if (n.tujuan === 'VERIFIKASI' && H.cekTransfer()) bukaVer(b); else if (b) lihatBayar(b.id); else if (n.transaksiId) lihatNota(n.transaksiId); }
 
   /* ---------- kirim formulir ---------- */
   const ambilBukti = async f => f.bukti && f.bukti.files[0] ? UI.kecilkan(f.bukti.files[0]) : '';
@@ -295,10 +297,11 @@
     const f = document.activeElement && document.activeElement.form;
     if (UI.apung()) { S.tertunda = 1; lencana(); } else if (S.hal === 'kasir' && f && f.id === 'f-kasir') { J.segar(); lencana(); } else if (f && $('#isi').contains(f) && e.detail.aksi === 'sync') lencana(); else gambar();
     if (UI.dialog.buka) { const y = ($('#lapis .isi') || {}).scrollTop; UI.dialog.buka(); if ($('#lapis .isi')) $('#lapis .isi').scrollTop = y; }
+    if (e.detail.notif.some(n => !n.dibacaOleh)) Bunyi.mulai($('#lapis .notif') ? 1 : 0);   // daftar sedang terbuka: cukup sekali
     e.detail.notif.filter(n => !n.dibacaOleh).slice(0, 2).forEach(n => toast(n.pesan, { MASUK: 'ok', BELUM: 'gagal' }[n.jenis] || 'info', () => bukaNotif(n)));
   });
   matchMedia('(min-width:1024px)').addEventListener('change', () => { if (S.user && !UI.apung()) gambar(); });
-  addEventListener('aj:sesi', e => { const n = Antre.daftar().length; Sesi.simpan(null); AJ.kosongkan(); S.hal = ''; layarMasuk(e.detail + (n ? ` ${n} catatan yang belum terkirim tetap aman dan dikirim setelah Anda masuk lagi.` : '')); });
+  addEventListener('aj:sesi', e => { Bunyi.henti(); const n = Antre.daftar().length; Sesi.simpan(null); AJ.kosongkan(); S.hal = ''; layarMasuk(e.detail + (n ? ` ${n} catatan yang belum terkirim tetap aman dan dikirim setelah Anda masuk lagi.` : '')); });
   addEventListener('aj:apung', () => { if (S.tertunda) { S.tertunda = 0; if (S.user) gambar(); } });
   addEventListener('aj:status', () => { if (S.user) status(); });
   addEventListener('aj:terkirim', e => toast(e.detail + ' catatan sudah terkirim.'));
@@ -306,7 +309,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Mode offline tidak aktif: ' + e.message));
 
   /* Dibuka tepat saat versi baru sedang dipasang, halaman bisa lama sementara berkasnya baru. Muat ulang sekali supaya sama. */
-  const VERSI = '2026.12.23.31';
+  const VERSI = '2026.12.23.32';
   function campur() {
     if (document.documentElement.dataset.versi === VERSI || !navigator.onLine) return false;
     try { if (sessionStorage.getItem('aj_muat') === VERSI) return false; sessionStorage.setItem('aj_muat', VERSI); } catch (e) { return false; }

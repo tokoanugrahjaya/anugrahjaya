@@ -7,6 +7,7 @@ Frontend HTML/CSS/JS tanpa framework. Backend: Google Apps Script + Google Sheet
 - `js/inti.js` : rumus, stok berjalan, buku piutang, rekap
 - `js/api.js`, `sw.js` : sinkronisasi dan mode offline. Naikkan `VERSI` di `sw.js` setiap rilis.
 - `js/ui.js`, `js/pilih.js`, `js/ikon.js` : komponen, kalender, ikon Phosphor (lisensi MIT)
+- `js/bunyi.js` : dering pemberitahuan
 - `js/dasar.js` : hak akses, cakupan cabang, periode, potongan tampilan
 - `js/halaman.js` : semua halaman selain kasir dan laporan
 - `js/kasir.js` : Transaksi stok keluar

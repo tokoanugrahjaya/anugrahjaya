@@ -1,6 +1,6 @@
 /* Menyimpan aplikasi di perangkat supaya tetap terbuka tanpa internet. */
-const VERSI = 'aj-2026.12.23.31';
-const BERKAS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/config.js', 'js/inti.js', 'js/api.js', 'js/ikon.js', 'js/ui.js', 'js/pilih.js', 'js/dasar.js', 'js/kuitansi.js', 'js/ekspor.js', 'js/halaman.js', 'js/laporan.js', 'js/kasir.js', 'js/app.js',
+const VERSI = 'aj-2026.12.23.32';
+const BERKAS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/config.js', 'js/inti.js', 'js/api.js', 'js/ikon.js', 'js/ui.js', 'js/pilih.js', 'js/bunyi.js', 'js/dasar.js', 'js/kuitansi.js', 'js/ekspor.js', 'js/halaman.js', 'js/laporan.js', 'js/kasir.js', 'js/app.js',
   'js/vendor/exceljs.min.js', 'js/vendor/jspdf.umd.min.js', 'js/vendor/jspdf.plugin.autotable.min.js', 'js/vendor/qrcode.js', 'font/jakarta.woff2', 'img/logo.png', 'img/ikon.png', 'img/ikon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSI).then(c => c.addAll(BERKAS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('aj-') && x !== VERSI).map(x => caches.delete(x)))).then(() => self.clients.claim())));

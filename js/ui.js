@@ -54,7 +54,10 @@
       $('#f-yakin').onsubmit = e => { e.preventDefault(); const a = o.alasan ? e.target.alasan.value.trim() : 'ya'; if (o.alasan && o.wajibIsi !== false && !a) return; tutup(); ok(a || ' '); };
     });
   }
+  /** Pesan dari server menulis "Rp100"; di layar selalu "Rp. 100". */
+  const rapiRp = t => String(t).replace(/Rp(?=\d)/g, 'Rp.\u00a0');
   function toast(t, jenis, aksi) {
+    t = rapiRp(t);
     if (matchMedia('(max-width:1023px)').matches) $('#toast').innerHTML = '';      // HP: satu pesan saja supaya layar tidak tertutup
     const e = document.createElement('div'); e.className = 'roti ' + (jenis || 'ok'); e.textContent = t;
     if (aksi) { e.classList.add('klik'); e.onclick = () => { e.remove(); aksi(); }; }
@@ -134,5 +137,5 @@ const puncak = s.nilai.indexOf(Math.max(...s.nilai)), px = ki + w * (puncak + 0.
     const r = tip.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, e.clientX - r.width / 2)) + 'px'; tip.style.top = Math.max(8, e.clientY - r.height - 14) + 'px';
   });
 
-  window.UI = { esc, $, $$, ikon, badge, statusNota, METODE, metode, KOLOM, fmt, namaToko, kosong, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, tgl, unggah, kecilkan, grafik, JUDUL };
+  window.UI = { rapiRp, esc, $, $$, ikon, badge, statusNota, METODE, metode, KOLOM, fmt, namaToko, kosong, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, tgl, unggah, kecilkan, grafik, JUDUL };
 })();
