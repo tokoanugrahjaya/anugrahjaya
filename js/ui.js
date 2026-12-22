@@ -49,7 +49,7 @@
   function yakin(judul, teks, tombol, o) {
     o = o || {};
     return new Promise(ok => {
-      dialog(judul, `<form id="f-yakin">${teks ? `<p>${esc(teks)}</p>` : ''}${o.html || ''}${o.alasan ? `<label class="isian"><span>${esc(o.alasan)}</span><textarea name="alasan" rows="3" maxlength="300" ${o.wajibIsi === false ? '' : 'required'} autofocus></textarea></label>` : ''}<footer><button type="button" class="btn" id="tdk">Batal</button><button class="btn ${o.kelas || 'bahaya'}" ${o.alasan ? '' : 'autofocus'}>${esc(tombol)}</button></footer></form>`);
+      dialog(judul, `<form id="f-yakin">${teks ? `<p>${esc(teks)}</p>` : ''}${o.html || ''}${o.alasan ? `<label class="isian"><span>${esc(o.alasan)}</span><textarea name="alasan" rows="3" maxlength="300" ${o.wajibIsi === false ? '' : 'required'} autofocus></textarea></label>` : ''}<footer><button type="button" class="btn" id="tdk">${esc(o.tidak || 'Batal')}</button><button class="btn ${o.kelas || 'bahaya'}" ${o.alasan ? '' : 'autofocus'}>${esc(tombol)}</button></footer></form>`);
       $('#tdk').onclick = () => { tutup(); ok(null); };
       $('#f-yakin').onsubmit = e => { e.preventDefault(); const a = o.alasan ? e.target.alasan.value.trim() : 'ya'; if (o.alasan && o.wajibIsi !== false && !a) return; tutup(); ok(a || ' '); };
     });

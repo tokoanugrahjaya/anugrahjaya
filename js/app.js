@@ -131,6 +131,22 @@
   const pilihToko = () => H.pusat() ? isian('Cabang', 'tokoId', { pilih: H.cabang().map(t => [t.id, t.nama]), nilai: S.cab || H.unit(), wajib: 1 }) : '';
   const kaki = (teks, lain) => `<footer>${lain || ''}<button type="button" class="btn" data-aksi="tutup">Batal</button><button class="btn utama">${teks}</button></footer>`;
   const gantiMode = m => { if (S.mode === m) return; S.mode = m; S.cab = ''; S.lap.cab = null; S.pel = ''; kerangka(); };
+  /** Sesudah pembelian dicatat: bila harga belinya berbeda dari MD, tawarkan mengganti MD. Tidak pernah berubah tanpa persetujuan. */
+  async function tanyaMd(antre, tokoId, barangId, beli, tanggal) {
+    const b = AJ.ambil('Barang', barangId), pusat = tokoId === H.pusatId(), h = AJ.hargaPakai(tokoId, barangId);
+    if (!b || !beli || beli === h.md || !H.lihatFee() || (pusat && !H.sa())) return;
+    // Pembelian lama yang baru dicatat tidak boleh menimpa MD dari pembelian yang lebih baru
+    if (AJ.semua('Stok').some(s => s.jenis === 'MASUK' && s.tokoId === tokoId && s.barangId === barangId && s.hargaBeli && s.tanggal > tanggal)) return;
+    if (antre) { toast('Harga beli berbeda dari MD. Periksa menu Harga dan modal saat internet kembali.', 'info'); return; }
+    const fee = h.harga - beli, ya = await yakin('Harga beli berbeda dari MD', '', 'Ubah MD', { kelas: 'utama', tidak: 'Biarkan', html: `<p>Pembelian sudah dicatat. Ubah MD menjadi <b>${F.rp(beli)}</b>?</p>` + angka([['MD sekarang', h.md ? F.rp(h.md) : 'Belum diisi'], ['Harga beli', F.rp(beli)], h.harga && ['Harga jual', F.rp(h.harga)], h.harga && ['Fee per Kg menjadi', F.rp(fee), fee < 0 ? 'min' : '']].filter(Boolean)) + (h.harga && fee < 0 ? '<p class="kabar merah">Harga jual lebih kecil dari harga beli. Naikkan harga jual di menu Harga dan modal.</p>' : '') + `<p class="redup">${pusat ? 'Berlaku untuk nota baru di Toko Pusat dan cabang yang belum mengisi harga sendiri.' : 'Berlaku untuk nota baru di ' + esc(namaToko(tokoId)) + '.'} Nota lama tidak berubah.</p>` });
+    if (!ya) return;
+    sibuk(null, async () => {
+      // Cabang yang masih ikut harga jual Pusat tetap ikut: harga 0 berarti memakai harga Pusat
+      await (pusat ? kirim('barang.simpan', { id: b.id, nama: b.nama, harga: b.harga, md: beli, isi: b.isi, aktif: b.aktif }) : kirim('harga.cabang', { tokoId, barangId, harga: h.c ? h.c.harga : 0, md: beli }));
+      const d = S.draf; if (d && !d.ubah && d.items && d.tokoId === tokoId) { d.items.forEach(x => { if (x.barangId === barangId && x.md === h.md) x.md = beli; }); J.simpanDraf(); if (S.hal === 'kasir') gambar(); }
+      toast('MD diubah menjadi ' + F.rp(beli) + '.');
+    });
+  }
   const el0 = () => (AJ.semua('Barang').find(b => b.aktif) || {}).id || '';
 
   /* ---------- tindakan tombol ---------- */
@@ -169,7 +185,7 @@
     },
     'stok-form'(el) {
       const jn = el.dataset.n || 'MASUK', beli = jn === 'MASUK', awal = jn === 'AWAL', brg = AJ.semua('Barang').filter(b => b.aktif), ps = [...new Set(AJ.semua('Stok').map(s => s.pemasok).filter(Boolean))].slice(0, 20);
-      dialog(beli ? 'Pembelian minyak' : awal ? 'Isi stok awal' : 'Sesuaikan stok', `<form id="f-stok" data-cid="${H.cid()}" data-jenis="${beli || awal ? jn : ''}">${pilihToko()}${brg.length > 1 ? isian('Barang', 'barangId', { pilih: brg.map(b => [b.id, b.nama]) }) : ''}${beli || awal ? '' : `<fieldset class="metode"><legend>Stok di catatan</legend>${[['KOREKSI-', 'Kurangi'], ['KOREKSI+', 'Tambah']].map((x, i) => `<label><input type="radio" name="jenis" value="${x[0]}" ${i ? '' : 'checked'}><span>${x[1]}</span></label>`).join('')}</fieldset>`}${isian('Jumlah (Kg)', 'kg', { angka: 'num', wajib: 1, fokus: 1, contoh: '0', kelas: 'kgbesar' })}${isian('Tanggal', 'tanggal', { tipe: 'date', nilai: AJ.kini(), wajib: 1 })}${beli ? isian('Pemasok', 'pemasok', { maks: 80, contoh: 'Boleh kosong', attr: 'list="pemasok"' }) + `<datalist id="pemasok">${ps.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` + (H.lihatFee() ? isian('Harga beli per Kg', 'hargaBeli', { angka: 'uang', awal: 'Rp', contoh: 'Boleh kosong' }) : '') : ''}${isian(beli || awal ? 'Keterangan' : 'Alasan penyesuaian', 'keterangan', { maks: 200, wajib: !beli && !awal, contoh: beli || awal ? 'Boleh kosong' : 'Contoh: hasil timbang ulang' })}${kaki('Simpan')}</form>`);
+      dialog(beli ? 'Pembelian minyak' : awal ? 'Isi stok awal' : 'Sesuaikan stok', `<form id="f-stok" data-cid="${H.cid()}" data-jenis="${beli || awal ? jn : ''}">${pilihToko()}${brg.length > 1 ? isian('Barang', 'barangId', { pilih: brg.map(b => [b.id, b.nama]) }) : ''}${beli || awal ? '' : `<fieldset class="metode"><legend>Stok di catatan</legend>${[['KOREKSI-', 'Kurangi'], ['KOREKSI+', 'Tambah']].map((x, i) => `<label><input type="radio" name="jenis" value="${x[0]}" ${i ? '' : 'checked'}><span>${x[1]}</span></label>`).join('')}</fieldset>`}${isian('Jumlah (Kg)', 'kg', { angka: 'num', wajib: 1, fokus: 1, contoh: '0', kelas: 'kgbesar' })}${isian('Tanggal', 'tanggal', { tipe: 'date', nilai: AJ.kini(), wajib: 1 })}${beli ? isian('Pemasok', 'pemasok', { maks: 80, contoh: 'Boleh kosong', attr: 'list="pemasok"' }) + `<datalist id="pemasok">${ps.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` + (H.lihatFee() ? isian('Harga beli per Kg', 'hargaBeli', { angka: 'uang', awal: 'Rp', contoh: 'Boleh kosong', ket: 'Bila kosong, nilai pembelian tidak dihitung.' }) : '') : ''}${isian(beli || awal ? 'Keterangan' : 'Alasan penyesuaian', 'keterangan', { maks: 200, wajib: !beli && !awal, contoh: beli || awal ? 'Boleh kosong' : 'Contoh: hasil timbang ulang' })}${kaki('Simpan')}</form>`);
     },
     'stok-lihat'(el) { const s = AJ.ambil('Stok', el.dataset.id); if (!s) return; dialog({ AWAL: 'Stok awal', MASUK: 'Pembelian minyak', KOREKSI: 'Penyesuaian stok' }[s.jenis], `<div class="nota">${H.kilo(s.kg, 'raksasa')}${angka([['Tanggal', F.tglPjg(s.tanggal)], ['Cabang', esc(namaToko(s.tokoId))], s.pemasok && ['Pemasok', esc(s.pemasok)], s.hargaBeli && ['Harga beli per Kg', F.rp(s.hargaBeli)], s.hargaBeli && ['Nilai pembelian', F.rp(s.hargaBeli * s.kg)], s.keterangan && ['Keterangan', esc(s.keterangan)], ['Dicatat', esc(s.dibuatOleh) + ', ' + F.waktu(s.dibuat)], s.kode && ['Nomor transaksi', esc(s.kode)]])}${H.admin() && !s.lokal && H.sendiri(s.tokoId) ? btn('stok-hapus', 'Hapus catatan ini', { id: s.id, k: 'garismerah lebar' }) : ''}</div>`); },
     async 'stok-hapus'(el) { const s = AJ.ambil('Stok', el.dataset.id); if (await yakin('Hapus catatan stok?', `${F.num(s.kg)} Kg tanggal ${F.tglPjg(s.tanggal)} akan dihapus dan stok dihitung ulang.`, 'Hapus')) sibuk(null, () => kirim('stok.hapus', { id: s.id }, 'Catatan stok dihapus.')); },
@@ -220,7 +236,7 @@
     async 'f-lunas'(f) { const p = AJ.ambil('Pelanggan', f.pelangganId.value); await kirimLuring('bayar.tambah', { cid: f.dataset.cid, tokoId: p.tokoId, pelangganId: p.id, tanggal: f.tanggal.value, metode: f.metode.value, nominal: keAngka(f.nominal.value), referensi: f.metode.value === 'CASH' ? '' : f.referensi.value.trim(), bukti: f.metode.value === 'TRANSFER' ? await ambilBukti(f) : '' }, 'Pelunasan dicatat.'); tutup(); },
     async 'f-bukti'(f) { await kirim('bayar.bukti', { id: f.dataset.id, referensi: f.referensi.value, bukti: await ambilBukti(f) }, 'Bukti disimpan.'); tutup(); },
     async 'f-pel'(f) { await kirim('pelanggan.simpan', { id: f.dataset.id, tokoId: f.tokoId ? f.tokoId.value : H.unit(), nama: f.nama.value, telepon: f.telepon.value, alamat: f.alamat.value, saldoAwal: f.saldoAwal ? keAngka(f.saldoAwal.value) : 0 }, 'Pelanggan disimpan.'); const nm = f.nama.value.trim(); tutup(); if (S.hal === 'kasir' && S.draf && !f.dataset.id) { S.draf.nama = nm; gambar(); } },
-    async 'f-stok'(f) { const j = f.dataset.jenis || f.jenis.value; await kirimLuring('stok.simpan', { cid: f.dataset.cid, tokoId: f.tokoId && f.tokoId.value, tanggal: f.tanggal.value, jenis: j.replace(/[-+]$/, ''), barangId: f.barangId ? f.barangId.value : el0(), kg: keAngka(f.kg.value) * (j === 'KOREKSI-' ? -1 : 1), keterangan: f.keterangan.value.trim(), pemasok: f.pemasok ? f.pemasok.value.trim() : '', hargaBeli: f.hargaBeli ? keAngka(f.hargaBeli.value) : 0 }, 'Stok dicatat.'); tutup(); },
+    async 'f-stok'(f) { const j = f.dataset.jenis || f.jenis.value, beli = [f.tokoId ? f.tokoId.value : H.unit(), f.barangId ? f.barangId.value : el0(), f.hargaBeli ? keAngka(f.hargaBeli.value) : 0, f.tanggal.value], r = await kirimLuring('stok.simpan', { cid: f.dataset.cid, tokoId: f.tokoId && f.tokoId.value, tanggal: f.tanggal.value, jenis: j.replace(/[-+]$/, ''), barangId: f.barangId ? f.barangId.value : el0(), kg: keAngka(f.kg.value) * (j === 'KOREKSI-' ? -1 : 1), keterangan: f.keterangan.value.trim(), pemasok: f.pemasok ? f.pemasok.value.trim() : '', hargaBeli: f.hargaBeli ? keAngka(f.hargaBeli.value) : 0 }, 'Stok dicatat.'); tutup(); tanyaMd(r.antre, ...beli); },
     async 'f-biaya'(f) { await kirimLuring('biaya.simpan', { cid: f.dataset.cid, tokoId: f.tokoId && f.tokoId.value, tanggal: f.tanggal.value, kategori: f.kategori.value, nominal: keAngka(f.nominal.value), keterangan: f.keterangan.value.trim() }, 'Pengeluaran dicatat.'); tutup(); },
     async harga(f) {
       const b = AJ.ambil('Barang', f.dataset.id), harga = keAngka(f.harga.value), md = f.md ? keAngka(f.md.value) : undefined, tk = f.dataset.toko;
@@ -230,7 +246,7 @@
     async 'f-barang'(f) { await kirim('barang.simpan', { id: f.dataset.id, nama: f.nama.value, harga: keAngka(f.harga.value), md: keAngka(f.md.value), isi: keAngka(f.isi.value), stokMin: keAngka(f.stokMin.value), aktif: f.aktif.checked ? 1 : 0 }, 'Barang disimpan.'); tutup(); },
     async 'f-toko'(f) { await kirim('toko.simpan', { id: f.dataset.id, kode: f.kode.value, nama: f.nama.value, alamat: f.alamat.value, telepon: f.telepon.value, stokMin: keAngka(f.stokMin.value), aktif: !f.aktif || f.aktif.checked ? 1 : 0 }, 'Cabang disimpan.'); tutup(); },
     async 'f-user'(f) { const n = f.username.value.trim(), r = await api('user.simpan', { id: f.dataset.id, nama: f.nama.value, username: n, role: f.role.value, tokoId: f.role.value === 'superadmin' ? H.pusatId() : f.tokoId.value, aktif: f.aktif.checked ? 1 : 0 }); if (r.sandi) tampilSandi(n, r.sandi); else { tutup(); toast('Pengguna disimpan.'); } },
-    async 'f-atur'(f) { await kirim('atur.simpan', { perusahaan: f.perusahaan.value, wadah: f.wadah.value.trim(), feeKaryawan: f.feeKaryawan.checked ? '1' : '0', stokMinus: f.stokMinus.checked ? '1' : '0' }, 'Pengaturan disimpan.'); }
+    async 'f-atur'(f) { await kirim('atur.simpan', { perusahaan: f.perusahaan.value, feeKaryawan: f.feeKaryawan.checked ? '1' : '0', stokMinus: f.stokMinus.checked ? '1' : '0' }, 'Pengaturan disimpan.'); }
   };
   const kerangkaUlang = () => { kerangka(); gambar(); };
   UI.lompatPel = nama => { A['pel-form']({ dataset: {} }); const f = $('#f-pel'); if (nama) f.nama.value = nama; };
@@ -284,7 +300,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Mode offline tidak aktif: ' + e.message));
 
   /* Dibuka tepat saat versi baru sedang dipasang, halaman bisa lama sementara berkasnya baru. Muat ulang sekali supaya sama. */
-  const VERSI = '2026.12.23.25';
+  const VERSI = '2026.12.23.27';
   function campur() {
     if (document.documentElement.dataset.versi === VERSI || !navigator.onLine) return false;
     try { if (sessionStorage.getItem('aj_muat') === VERSI) return false; sessionStorage.setItem('aj_muat', VERSI); } catch (e) { return false; }
