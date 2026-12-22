@@ -48,7 +48,7 @@
   /** Isi Daftar pelanggan: urut abjad, 50 nama sekali tampil supaya tetap ringan walau pelanggannya ratusan. */
   function isiDaftarPel(teks, n) {
     const q = teks.trim().toLowerCase(), a = pelToko(q).sort((x, y) => x.p.nama.toLowerCase() < y.p.nama.toLowerCase() ? -1 : 1);
-    if (!a.length) return `<p class="redup">Tidak ada pelanggan bernama "${esc(teks.trim())}".</p><button type="button" class="btn lebar" data-aksi="k-baru">${ikon('input')}<span>Tambah pelanggan baru</span></button>`;
+    if (!a.length) return `<p class="redup">Tidak ada pelanggan bernama "${esc(teks.trim())}".</p>`;
     return `<p class="redup kecilkan">${a.length} pelanggan${q ? ' cocok' : ', urut abjad'}</p><div class="saran">${a.slice(0, n).map(barisPel).join('')}</div>${a.length > n ? `<button type="button" class="btn lebar" data-aksi="k-daftar-lagi" data-n="${n + 50}">Tampilkan lebih banyak</button>` : ''}`;
   }
   function saran() {
@@ -80,7 +80,7 @@
     const d = S.draf; if (d.selesai) return selesai(d); const h = hitungDraf(), banyak = barangAktif().length > 1 || d.items.length > 1;
     return `<form id="f-kasir" class="kasir" autocomplete="off" novalidate><header class="judul"><button type="button" class="kotakik" data-aksi="k-keluar" aria-label="${d.ubah ? 'Batal mengubah' : 'Kembali'}">${ikon('kiri')}</button><h1>${d.ubah ? 'Ubah nota ' + esc(d.kode) : 'Transaksi stok keluar'}</h1></header>
       <div class="kolom k1"><section class="papan meter" id="k-meter" aria-live="polite">${meter(h)}</section>
-      <section class="bagian"><div class="kepalabagian"><h2>Pelanggan</h2>${UI.tgl(d.tanggal, { nama: 'tanggal', id: 'k-tgl', maks: AJ.kini(), k: 'tanggal', aria: 'Tanggal ' + F.tglPjg(d.tanggal) + ', ketuk untuk mengubah' })}</div>${isian('Nama pelanggan', 'nama', { id: 'k-nama', nilai: d.nama, maks: 80, contoh: 'Cari atau tulis nama baru' })}<div id="k-saran">${saran()}</div><div class="tombolpel">${pelToko('').length ? `<button type="button" class="btn kecil" data-aksi="k-daftar">${ikon('pelanggan')}<span>Daftar pelanggan (${pelToko('').length})</span></button>` : ''}${d.ubah ? '' : `<button type="button" class="tautan" data-aksi="k-baru">Tambah pelanggan baru</button>`}</div><p class="redup">${d.ubah ? 'Nomor nota tetap ' + esc(d.kode) : 'Nomor nota dibuat otomatis saat disimpan'}</p></section>
+      <section class="bagian"><div class="kepalabagian"><h2>Pelanggan</h2>${UI.tgl(d.tanggal, { nama: 'tanggal', id: 'k-tgl', maks: AJ.kini(), k: 'tanggal', aria: 'Tanggal ' + F.tglPjg(d.tanggal) + ', ketuk untuk mengubah' })}</div>${isian('Nama pelanggan', 'nama', { id: 'k-nama', nilai: d.nama, maks: 80, contoh: 'Tulis nama pelanggan' })}<div id="k-saran">${saran()}</div><div class="tombolpel">${pelToko('').length ? `<button type="button" class="btn lebar" data-aksi="k-daftar">${ikon('pelanggan')}<span>Daftar pelanggan (${pelToko('').length})</span></button>` : ''}</div><p class="redup">${d.ubah ? 'Nomor nota tetap ' + esc(d.kode) : 'Nomor nota dibuat otomatis saat disimpan'}</p></section>
       </div><div class="kolom k2"><section class="bagian"><h2>Stok keluar</h2>${d.items.length ? d.items.map((x, i) => barang(x, i, banyak)).join('') : UI.kosong('Belum ada barang yang dijual.')}${banyak ? btn('k-tambah', 'Tambah barang lain', { i: 'input', k: 'lebar' }) : ''}</section>
       <section class="bagian hasil"><h2>Hitungan otomatis</h2><div id="k-hasil">${hasil(h)}</div></section>
       </div><div class="kolom k3"><section class="bagian"><h2>Pembayaran</h2>${bayar(d)}<div id="k-sisa" class="kotaksisa">${sisa(h)}</div></section>
@@ -125,7 +125,7 @@
   const aksi = {
     'k-daftar'() {
       const fokus = matchMedia('(pointer:fine)').matches;      // di HP papan ketik tidak langsung menutupi daftar
-      UI.dialog('Daftar pelanggan', `<div class="cepat daftarpel"><label class="cari">${ikon('cari')}<input type="search" id="q-pel" ${fokus ? 'autofocus' : ''} autocomplete="off" placeholder="Cari nama pelanggan" aria-label="Cari nama pelanggan"></label><div id="q-pel-hasil" aria-live="polite">${isiDaftarPel('', 50)}</div></div>`);
+      UI.dialog('Daftar pelanggan', `<div class="cepat daftarpel"><label class="cari">${ikon('cari')}<input type="search" id="q-pel" ${fokus ? 'autofocus' : ''} autocomplete="off" placeholder="Cari nama pelanggan" aria-label="Cari nama pelanggan"></label><button type="button" class="btn lebar" data-aksi="k-baru">${ikon('input')}<span>Tambah pelanggan baru</span></button><div id="q-pel-hasil" aria-live="polite">${isiDaftarPel('', 50)}</div></div>`);
       $('#q-pel').oninput = e => { $('#q-pel-hasil').innerHTML = isiDaftarPel(e.target.value, 50); };
     },
     'k-daftar-lagi'(el) { $('#q-pel-hasil').innerHTML = isiDaftarPel($('#q-pel').value, +el.dataset.n); },

@@ -1,4 +1,4 @@
-/* ANUGRAH JAYA, sistem tampilan 2026.12.23.24
+/* ANUGRAH JAYA, sistem tampilan 2026.12.23.25
    Putih sebagai dasar, navy untuk struktur, merah hanya untuk tindakan utama dan minyak yang keluar. */
 @font-face { font-family: Jakarta; src: url(../font/jakarta.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
@@ -221,7 +221,7 @@ select { background: var(--putih) url("data:image/svg+xml,%3Csvg xmlns='http://w
   .rekapstok { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 4px 22px; } .rekapstok article { grid-template-columns: 230px 1fr; align-items: center; } .rekapstok article:last-child { border: 0; } .rekapstok .jajar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; text-align: right; } .rekapstok .jajar dd { text-align: right; }
   /* verifikasi, harga, dan halaman formulir */
   .kartuver { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); } .kartuver article { background: var(--putih); border-radius: var(--r2); padding: 20px 22px; } body[data-hal=verifikasi] .saringcab { max-width: 340px; } body[data-hal=verifikasi] .pilihan { background: #e6eaf1; align-self: flex-start; min-width: 560px; } body[data-hal=verifikasi] .cari { width: 100%; max-width: 460px; }
-  .kartuharga, .susun { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 24px; max-width: 640px; } body[data-hal=akun] .orang, body[data-hal=akun] .daftar, body[data-hal=pengguna] #isi > :is(.daftar, .seksi), body[data-hal=aktivitas] #isi > .daftar { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 6px 22px; } body[data-hal=akun] #isi > * { width: 100%; max-width: 640px; } body[data-hal=akun] .orang { padding: 22px; } body[data-hal=pengguna] #isi { display: grid; grid-template-columns: 1.5fr 1fr; align-items: start; } body[data-hal=pengguna] .judul { grid-column: 1 / -1; } body[data-hal=pengguna] #isi > .seksi { padding: 18px 22px; }
+  .kartuharga, .susun { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 24px; max-width: 640px; } body[data-hal=akun] :is(.orang, .daftar), body[data-hal=pengguna] #isi > :is(.daftar, .seksi), body[data-hal=aktivitas] #isi > .daftar { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 6px 22px; } body[data-hal=akun] .orang { padding: 22px; } body[data-hal=pengguna] #isi { display: grid; grid-template-columns: 1.5fr 1fr; align-items: start; } body[data-hal=pengguna] .judul { grid-column: 1 / -1; } body[data-hal=pengguna] #isi > .seksi { padding: 18px 22px; }
   /* kasir: tiga kolom, semua terlihat tanpa menggulir */
   .layarkasir #isi { padding-bottom: 28px; } .kasir { display: grid; grid-template-columns: minmax(270px, 3.6fr) minmax(330px, 4.3fr) minmax(330px, 4fr); gap: var(--sela); align-items: start; } .kasir .judul { grid-column: 1 / -1; padding: 0; } .kasir .kolom { display: flex; flex-direction: column; gap: var(--sela); min-width: 0; }
   .kasir .bagian { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 18px 20px; gap: 12px; } .kasir .bagian:last-child { border: 1px solid var(--garis); } .kasir .angka > div { padding: 7px 0; } .kasir .duajrg { grid-template-columns: 132px 1fr; gap: 12px; align-items: end; } .kasir .duajrg > .isian input { min-height: 62px; } .kasir .tambahkurang { grid-template-columns: 56px 1fr 56px; } .kasir .duajrg:has(.keliru) { align-items: start; } .tambahkurang .isian input { min-height: 62px; } .tambahkurang > button { height: 62px; } .saran button { min-height: 46px; } .saran button:hover b { color: var(--merah); }
@@ -293,3 +293,11 @@ select { background: var(--putih) url("data:image/svg+xml,%3Csvg xmlns='http://w
 .menuisi .bul { width: 46px; height: 46px; border-radius: 14px; } .menuisi .bul .ik { width: 28px; height: 28px; } .menuisi .baris { min-height: 66px; } @media (hover: hover) and (pointer: fine) { .menuisi a.baris:hover .bul { background: var(--navy); color: #fff; } }
 .navbawah .ik { width: 25px; height: 25px; } .pnh .ik { width: 16px; height: 16px; }
 .pertoko .legenda { font-size: 12.5px; gap: 4px 14px; } .pertoko .legenda span { gap: 5px; white-space: nowrap; } .pertoko .legenda i { width: 10px; height: 10px; border-radius: 2.5px; }
+/* Profil dan Harga memakai seluruh lebar layar */
+.duakolom, .kolom, .duaharga, .duaharga section { display: grid; gap: 16px; align-content: start; } .menuisi > .baris:last-child { border-bottom: 0; } .buku thead tr th[class] { text-align: center; }
+@media (min-width: 1024px) {
+  .duakolom, .duaharga { gap: var(--sela); align-items: start; } .duakolom:has(.kolom + .kolom) { grid-template-columns: 1fr 1fr; } .kolom { gap: var(--sela); }
+  .duakolom .susun { max-width: none; } .duakolom:not(:has(.kolom + .kolom)) .kolom { grid-template-columns: 1fr 1fr; align-items: start; }
+  .duaharga:has(section + section) { grid-template-columns: 1fr 1fr; } .duaharga section { min-width: 0; } .kisiharga { display: grid; gap: var(--sela); grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); } .kisiharga .kartuharga { max-width: none; align-content: start; }
+}
+@media (min-width: 1360px) { .duaharga:has(section + section) { grid-template-columns: 1fr 2fr; } }
