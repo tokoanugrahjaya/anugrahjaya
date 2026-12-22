@@ -5,7 +5,7 @@
   HL.kasir = J.halaman;
 
   /* ---------- navigasi: lima tombol, isinya menurut peran ---------- */
-  const NAV = () => H.pusat() ? [['ringkasan', 'Ringkasan', 'ringkasan'], ['cabang', 'Cabang', 'cabang'], ['verifikasi', 'Verifikasi', 'verifikasi'], ['laporan', 'Laporan', 'bulanan'], ['menu', 'Menu', 'lain']] : [['beranda', 'Beranda', 'rumah'], ['stok', 'Stok', 'tetes'], ['kasir', 'Kasir', 'keluarstok'], H.kasir() ? ['riwayat', 'Riwayat', 'data'] : ['laporan', 'Laporan', 'bulanan'], ['menu', 'Menu', 'lain']];
+  const NAV = () => H.pusat() ? [['ringkasan', 'Ringkasan', 'ringkasan'], ['cabang', 'Cabang', 'cabang'], ['verifikasi', 'Verifikasi', 'verifikasi'], ['laporan', 'Laporan', 'bulanan'], ['menu', 'Pengaturan', 'atur']] : [['beranda', 'Beranda', 'rumah'], ['stok', 'Stok', 'tetes'], ['kasir', 'Kasir', 'keluarstok'], H.kasir() ? ['riwayat', 'Riwayat', 'data'] : ['laporan', 'Laporan', 'bulanan'], ['menu', 'Pengaturan', 'atur']];
   const LAMA = { input: 'kasir', data: 'riwayat', bayar: 'pembayaran', dashboard: 'laporan', keuangan: 'laporan', fee: 'laporan', harian: 'laporan', bulanan: 'laporan', tahunan: 'laporan', toko: 'cabang', sistem: 'pengaturan', atur: 'pengaturan' };
   const boleh = h => NAV().some(x => x[0] === h) || HL.grupMenu().some(g => g[1].includes(h)) || (h === 'kasir' && S.draf && S.draf.ubah && !H.kasir());
   const induk = () => (NAV().find(x => x[0] === S.hal) || NAV()[4])[0];
@@ -22,7 +22,7 @@
     dialog(wajib ? 'Buat kata sandi baru' : 'Ganti kata sandi', `<form id="f-sandi">${wajib ? '<p>Kata sandi awal harus diganti sebelum memakai aplikasi.</p>' : ''}${isian(wajib ? 'Kata sandi awal' : 'Kata sandi lama', 'lama', { tipe: 'password', wajib: 1, fokus: 1, auto: 'current-password' })}${isian('Kata sandi baru', 'baru', { tipe: 'password', wajib: 1, auto: 'new-password', ket: 'Minimal 8 karakter, berisi huruf dan angka.' })}${isian('Ulangi kata sandi baru', 'ulang', { tipe: 'password', wajib: 1, auto: 'new-password' })}<footer>${wajib ? '<button type="button" class="btn" data-aksi="keluar">Keluar</button>' : ''}<button class="btn utama">Simpan</button></footer></form>`, { wajib });
   }
   async function mulai() {
-    S.user = Sesi.data.user; setLatihan(!!S.user.latihan); Object.assign(S, { mode: 'toko', cab: '', draf: null, audit: null, cari: '', n: 1, pel: '' }); S.bersih = { v: 'duga', pilih: new Set() };
+    S.user = Sesi.data.user; setLatihan(!!S.user.latihan); Object.assign(S, { mode: 'toko', cab: '', lap: Object.assign({}, S.lap, { cab: null }), draf: null, audit: null, cari: '', n: 1, pel: '' }); S.bersih = { v: 'duga', pilih: new Set() };
     if (S.user.wajibGanti) { const u = S.user; layarMasuk(); S.user = u; return formSandi(true); }
     // Buka dari simpanan perangkat dulu: cepat, dan tetap bisa tanpa internet
     const u = S.user, simpanan = await Gudang.ambil(AJApi.kunciData(u)), draf = await Gudang.ambil(J.kunciDraf()); await Antre.muat(); if (S.user !== u) return;
@@ -41,7 +41,7 @@
     S.susunan = susunan(); document.body.classList.toggle('pusat', H.pusat()); document.body.classList.toggle('latihan', !!S.user.latihan);
     $('#app').innerHTML = `<a class="lompat" href="#isi" data-aksi="lompat">Langsung ke isi</a>${S.user.latihan ? `<div class="pitalatih">${ikon('latihan')}<span>Mode latihan, tidak masuk pembukuan</span><button type="button" data-aksi="latihan-keluar">Keluar</button></div>` : ''}
       <header class="atas"><a class="merek" href="#/${NAV()[0][0]}" aria-label="Halaman awal"><img src="img/logo.png" alt="ANUGRAH JAYA" width="64" height="40"></a>${H.sa() ? `<div class="tukar" role="group" aria-label="Tampilan"><button type="button" data-aksi="mode" data-n="toko" aria-pressed="${!H.pusat()}">${esc(namaToko(H.unit()))}</button><button type="button" data-aksi="mode" data-n="pusat" aria-pressed="${H.pusat()}">Semua cabang<b class="hitung"></b></button></div>` : `<p class="tempat"><b>${esc(namaToko(H.unit()))}</b><small>${esc(S.user.nama)}, ${H.ROLE[S.user.role] || 'Admin Cabang'}</small></p>`}
-      <nav class="navatas" aria-label="Menu utama">${NAV().map(x => `<a href="#/${x[0]}" data-nav="${x[0]}">${x[1]}${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav><button type="button" class="carib" data-aksi="cari">${ikon('cari')}<span>Cari pelanggan atau nota</span></button><button type="button" class="kotakik lonceng" data-aksi="lonceng" aria-label="Notifikasi">${ikon('lonceng')}<b id="n-notif"></b></button><a class="avatar" href="#/akun" aria-label="Akun saya, ${esc(S.user.nama)}" title="${esc(S.user.nama)}">${esc(S.user.nama.charAt(0).toUpperCase())}</a></header>
+      <nav class="navatas" aria-label="Menu utama">${NAV().map(x => `<a href="#/${x[0]}" data-nav="${x[0]}">${x[1]}${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav><button type="button" class="carib" data-aksi="cari" aria-label="Cari pelanggan atau nota">${ikon('cari')}<span>Cari pelanggan atau nota</span></button><button type="button" class="kotakik lonceng" data-aksi="lonceng" aria-label="Notifikasi">${ikon('lonceng')}<b id="n-notif"></b></button><a class="avatar" href="#/akun" aria-label="Akun saya, ${esc(S.user.nama)}" title="${esc(S.user.nama)}">${esc(S.user.nama.charAt(0).toUpperCase())}</a></header>
       <div id="status" role="status"></div><main id="isi" tabindex="-1"></main>
       <nav class="navbawah" aria-label="Menu utama">${NAV().map(x => `<a href="#/${x[0]}" data-nav="${x[0]}">${ikon(x[2])}<span>${x[1]}</span>${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav>`;
   }
@@ -119,7 +119,7 @@
   const tampilSandi = (u, s) => dialog('Kata sandi sementara', `<p>Berikan ke pengguna <b>${esc(u)}</b>. Hanya tampil sekali dan wajib diganti saat pertama masuk.</p><p class="kode">${esc(s)}</p><footer><button type="button" class="btn" data-aksi="salin" data-n="${esc(s)}">Salin</button><button type="button" class="btn utama" data-aksi="tutup">Selesai</button></footer>`);
   const pilihToko = () => H.pusat() ? isian('Cabang', 'tokoId', { pilih: H.cabang().map(t => [t.id, t.nama]), nilai: S.cab || H.unit(), wajib: 1 }) : '';
   const kaki = (teks, lain) => `<footer>${lain || ''}<button type="button" class="btn" data-aksi="tutup">Batal</button><button class="btn utama">${teks}</button></footer>`;
-  const gantiMode = m => { if (S.mode === m) return; S.mode = m; S.cab = ''; S.pel = ''; kerangka(); };
+  const gantiMode = m => { if (S.mode === m) return; S.mode = m; S.cab = ''; S.lap.cab = null; S.pel = ''; kerangka(); };
   const el0 = () => (AJ.semua('Barang').find(b => b.aktif) || {}).id || '';
 
   /* ---------- tindakan tombol ---------- */
@@ -134,9 +134,11 @@
     intip(el) { const i = $('input', el.parentElement), l = i.type === 'password'; i.type = l ? 'text' : 'password'; el.innerHTML = ikon(l ? 'matatutup' : 'mata'); el.setAttribute('aria-pressed', l); el.setAttribute('aria-label', l ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'); i.focus(); },
     kalender(el) { UI.kalender(el); }, sandi() { formSandi(false); }, lonceng: lembarNotif,
     mode(el) { gantiMode(el.dataset.n); location.hash === '#/' + NAV()[0][0] ? rute() : (location.hash = '#/' + NAV()[0][0]); },
-    ring(el) { S.ring = el.dataset.n; gambar(); }, 'per-per'(el) { S.per.m = el.dataset.n; S.n = 1; gambar(); }, 'per-stok'(el) { S.stok.m = el.dataset.n; S.n = 1; gambar(); }, geser(el) { H.geserPeriode(S[el.dataset.id], +el.dataset.n); S.n = 1; gambar(); },
+    ring(el) { S.ring = el.dataset.n; gambar(); }, 'per-per'(el) { S.per.m = el.dataset.n; S.n = 1; gambar(); }, 'per-lap'(el) { const l = S.lap; if (el.dataset.n === 'rentang' && l.m !== 'rentang') { const r = H.rentang(l), k = AJ.kini(); l.a = r.dari; l.b = r.sampai > k ? k : r.sampai; } l.m = el.dataset.n; S.n = 1; gambar(); }, 'lap-tampil'(el) { S.lap.tampil = el.dataset.n; S.n = 1; gambar(); }, 'lap-saring'() { S.lap.buka = !S.lap.buka; gambar(); }, 'lap-rekap'() { dialog('Rekap ' + H.rentang(S.lap).nama, Laporan.rekap()); },
+    'lap-urut'(el) { const l = S.lap, k = el.dataset.n; if (l.urut === k) l.turun = l.turun ? 0 : 1; else { l.urut = k; l.turun = ['nama', 'hari'].includes(k) ? 0 : 1; } S.n = 1; gambar(); },
+    'per-stok'(el) { S.stok.m = el.dataset.n; S.n = 1; gambar(); }, geser(el) { H.geserPeriode(S[el.dataset.id], +el.dataset.n); S.n = 1; gambar(); },
     'stok-v'(el) { S.stok.v = el.dataset.n; S.n = 1; if (S.stok.v === 'harian') S.stok.m = 'bulan'; gambar(); }, 'ver-tab'(el) { S.ver = el.dataset.n; S.n = 1; S.cari = ''; gambar(); }, hal(el) { S.n = +el.dataset.n; gambar(); scrollTo(0, 0); },
-    'ke-cabang'(el) { S.cab = el.dataset.id; if (el.dataset.n === 'verifikasi') S.ver = 'tunggu'; if (el.dataset.n === 'riwayat') S.per = { m: 'bulan', t: AJ.kini() }; location.hash = '#/' + el.dataset.n; }, 'ke-pelanggan'(el) { location.hash = '#/pelanggan/' + el.dataset.id; },
+    'ke-cabang'(el) { S.cab = el.dataset.id; if (el.dataset.n === 'laporan') S.lap.cab = el.dataset.id; if (el.dataset.n === 'verifikasi') S.ver = 'tunggu'; if (el.dataset.n === 'riwayat') S.per = { m: 'bulan', t: AJ.kini() }; location.hash = '#/' + el.dataset.n; }, 'ke-pelanggan'(el) { location.hash = '#/pelanggan/' + el.dataset.id; },
     'ke-verifikasi'(el) { const b = AJ.ambil('Pembayaran', el.dataset.id); tutup(); bukaVer(b); },
     nota(el) { lihatNota(el.dataset.id); }, 'bayar-lihat'(el) { lihatBayar(el.dataset.id); }, pelunasan(el) { formLunas(el.dataset.id); }, 'nota-cetak'(el) { const n = notaAda(el.dataset.id); if (n) Ekspor.cetakNota(n); }, 'nota-wa'(el) { const n = notaAda(el.dataset.id); if (n) Ekspor.waNota(n); },
     async 'nota-hapus'(el) { const n = AJ.hitung().notaId.get(el.dataset.id); if (await yakin('Hapus nota ' + n.kode + '?', `Nota ${n.nama} sebesar ${F.rp(n.hargaJual)}${n.bayar.length ? ' dan ' + n.bayar.length + ' pembayarannya' : ''} akan dihapus. Stok ${F.num(n.kg)} Kg dikembalikan.`, 'Hapus nota')) sibuk(null, () => kirim('trx.hapus', { id: n.id }, 'Nota ' + n.kode + ' dihapus.')); },
@@ -239,6 +241,8 @@
   document.addEventListener('change', async e => {
     const el = e.target, ubah = (o, k) => { o[k] = el.value; S.n = 1; gambar(); };
     if (el.id === 's-cab') { S.pel = ''; return ubah(S, 'cab'); } if (el.id === 's-pel') return ubah(S, 'pel'); if (el.id === 's-brg') return ubah(S.stok, 'b'); if (el.id === 's-metode') return ubah(S.byr, 'metode'); if (el.id === 's-status') return ubah(S.byr, 'status');
+    if (el.id === 's-lapcab') { S.pel = ''; return ubah(S.lap, 'cab'); } if (el.id === 's-perhal') { S.lap.per = +el.value; S.n = 1; return gambar(); } if (el.id === 's-laput') { [S.lap.urut, S.lap.turun] = el.value.split(':').map((x, i) => i ? +x : x); S.n = 1; return gambar(); }
+    if (el.id === 't-lap') return ubah(S.lap, 't'); if (el.id === 't-lap-a' || el.id === 't-lap-b') { const l = S.lap, k = el.id.slice(-1); l[k] = el.value; if (l.a > l.b) l[k === 'a' ? 'b' : 'a'] = el.value; S.n = 1; return gambar(); }
     if (el.id === 't-per' || el.id === 't-stok') return ubah(S[el.id.slice(2)], 't');
     if (el.dataset.bersih) { el.checked ? S.bersih.pilih.add(el.dataset.bersih) : S.bersih.pilih.delete(el.dataset.bersih); const y = scrollY; gambar(); return scrollTo(0, y); }
     if (/^brg-/.test(el.name) && el.form.id === 'f-kasir') { const i = +el.name.slice(4), l = S.draf.items[i]; S.draf.items[i] = Object.assign(J.itemBaru(el.value, S.draf.tokoId), { jrg: l.jrg }); gambar(); return; }

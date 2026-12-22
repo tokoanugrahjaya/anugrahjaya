@@ -1,5 +1,5 @@
 /* Menyimpan aplikasi di perangkat supaya tetap terbuka tanpa internet. */
-const VERSI = 'aj-2026.12.23.2';
+const VERSI = 'aj-2026.12.23.3';
 const BERKAS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/config.js', 'js/inti.js', 'js/api.js', 'js/ikon.js', 'js/ui.js', 'js/pilih.js', 'js/dasar.js', 'js/ekspor.js', 'js/halaman.js', 'js/laporan.js', 'js/kasir.js', 'js/app.js',
   'js/vendor/exceljs.min.js', 'js/vendor/jspdf.umd.min.js', 'js/vendor/jspdf.plugin.autotable.min.js', 'font/jakarta.woff2', 'img/logo.png', 'img/ikon.png', 'img/ikon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSI).then(c => c.addAll(BERKAS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

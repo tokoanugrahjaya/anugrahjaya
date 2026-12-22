@@ -10,7 +10,7 @@
   const namaBerkas = l => ((l.kolom ? l.judul + ' AJ ' : 'Laporan Penjualan AJ ') + l.toko + ' ' + l.periode).replace(/[^\w .-]+/g, '-').replace(/\s+/g, ' ');
   function unduh(blob, nama) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
   const LEBAR = [12, 12, 14, 10, 13, 6, 22, 12, 9, 9, 12, 13, 12, 16, 15, 15, 15, 18, 19, 16];
-  const NF = { uang: '"Rp"#,##0;[Red]-"Rp"#,##0', kg: '#,##0.00', num: '#,##0.###', tgl: 'dd/mm/yyyy' };
+  const NF = { uang: '"Rp"#,##0;[Red]-"Rp"#,##0;"Rp" -', kg: '#,##0.0##', num: '#,##0.###', tgl: 'dd/mm/yyyy' };
 
   /** l: {judul, toko, periode, lembar:[{nama, nota[]}], rekap:[[judul,nilai,jenis]]} */
   async function excel(l) {
@@ -26,22 +26,29 @@
       ws.mergeCells('D1:T1'); ws.getCell('D1').value = l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'); ws.getCell('D1').font = { name: 'Poppins', size: 16, bold: true, color: { argb: 'FF00214D' } }; ws.getCell('D1').alignment = { vertical: 'middle' };
       ws.mergeCells('D2:T2'); ws.getCell('D2').value = b.nama + '  |  Periode: ' + l.periode; ws.getCell('D2').font = font;
       const kp = ws.getRow(3); kp.height = 22;
-      KOLOM.forEach((k, i) => { const c = kp.getCell(i + 1); c.value = k.k; c.font = Object.assign({ bold: true }, font); c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = kotak; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6ECF5' } }; });
-      const baris = b.nota.flatMap(AJ.barisNota), brg = AJ.banyakBarang();
-      if (brg) { ws.getColumn(21).width = 22; const c = kp.getCell(21); c.value = 'Barang'; c.font = Object.assign({ bold: true }, font); c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = kotak; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6ECF5' } }; }
-      baris.forEach((n, i) => {
-        if (brg) { const c = ws.getRow(i + 4).getCell(21); c.value = n.namaBarang; c.font = font; c.border = kotak; }
-        const r = i + 4, row = ws.getRow(r); row.height = 19;
-        const rumus = { 2: n.modeFee === 'KG' ? `M${r}-A${r}` : `N${r}-A${r}`, 3: n.modeFee === 'NOTA' ? `B${r}` : `ROUND(B${r}*K${r},0)`, 11: `ROUND(I${r}*J${r},3)`, 12: `H${r}-K${r}`, 14: `ROUND(K${r}*M${r},0)`, 18: `N${r}-O${r}-P${r}-Q${r}`, 20: `R${r}+S${r}` };
-        KOLOM.forEach((k, j) => {
-          const c = row.getCell(j + 1), v = k.v(n, i);
-          c.value = tanpaFee(j) ? null : rumus[j + 1] ? { formula: rumus[j + 1], result: v } : k.t === 'tgl' ? new Date(v + 'T00:00:00Z') : v;
-          c.font = font; c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t];
-          c.alignment = { horizontal: k.t === 'nama' ? 'left' : ['uang', 'kg', 'num'].includes(k.t) ? 'right' : 'center' };
+      KOLOM.forEach((k, i) => { const c = kp.getCell(i + 1); c.value = k.k; c.font = Object.assign({ bold: true }, font); c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = kotak; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFC22E' } }; });
+      const hari = Laporan.barisHari(b.nota), brg = AJ.banyakBarang(), TEBAL = Object.assign({ bold: true }, font), WARNA = { 2: 'FF1F2937', 3: 'FFC00000', 4: 'FFC00000', 7: 'FFC00000', 9: 'FF00214D', 10: 'FF0B7040', 11: 'FFC00000', 14: 'FF1F5FBF', 15: 'FF7030A0' }, LATAR = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F5F9' } };
+      if (brg) { ws.getColumn(21).width = 22; const c = kp.getCell(21); c.value = 'Barang'; c.font = TEBAL; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = kotak; c.fill = kp.getCell(1).fill; }
+      // Sama seperti buku: hari dan tanggal sekali saja, nomor mulai 1 tiap hari, lalu baris jumlah hari itu
+      let r = 4;
+      hari.forEach(h => {
+        const dari = r;
+        h.baris.forEach(n => {
+          const row = ws.getRow(r); row.height = 19; if (brg) { const c = row.getCell(21); c.value = n.namaBarang; c.font = font; c.border = kotak; }
+          const rumus = { 2: n.modeFee === 'KG' ? `M${r}-A${r}` : `N${r}-A${r}`, 3: n.modeFee === 'NOTA' ? `B${r}` : `ROUND(B${r}*K${r},0)`, 11: `ROUND(I${r}*J${r},3)`, 12: `H${r}-K${r}`, 14: `ROUND(K${r}*M${r},0)`, 18: `N${r}-O${r}-P${r}-Q${r}`, 20: `R${r}+S${r}` };
+          KOLOM.forEach((k, j) => {
+            const c = row.getCell(j + 1), v = k.t === 'no' ? n.no : k.v(n, 0);
+            c.value = tanpaFee(j) || ((j === 3 || j === 4) && !n.awal) ? null : rumus[j + 1] ? { formula: rumus[j + 1], result: v } : k.t === 'tgl' ? new Date(v + 'T00:00:00Z') : v;
+            c.font = WARNA[j] && j !== 2 ? Object.assign({ color: { argb: WARNA[j] } }, font) : font; c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t];
+            c.alignment = { horizontal: k.t === 'nama' ? 'left' : ['uang', 'kg', 'num'].includes(k.t) ? 'right' : 'center' };
+          }); r++;
         });
+        if (h.baris.length < 2) return;      // hari dengan satu nota tidak perlu baris jumlah
+        KOLOM.forEach((k, j) => { const c = ws.getRow(r).getCell(j + 1), hf = ws.getColumn(j + 1).letter; c.value = tanpaFee(j) ? null : k.jum ? { formula: `SUBTOTAL(9,${hf}${dari}:${hf}${r - 1})`, result: h.jum[k.jum] } : j === 6 ? 'Jumlah ' + F.hari(h.t) : null; c.font = WARNA[j] ? Object.assign({ color: { argb: WARNA[j] } }, TEBAL) : TEBAL; c.border = kotak; c.fill = LATAR; if (NF[k.t] && k.jum) c.numFmt = NF[k.t]; if (k.jum) c.alignment = { horizontal: 'right' }; });
+        ws.getRow(r).height = 20; r++;
       });
-      const a = baris.length + 3, t = ws.getRow(a + 1), rk = AJ.rekapNota(b.nota);
-      KOLOM.forEach((k, j) => { const c = t.getCell(j + 1), h = ws.getColumn(j + 1).letter; if (tanpaFee(j)) c.value = null; else if (k.jum) c.value = b.nota.length ? { formula: `SUM(${h}4:${h}${a})`, result: rk[k.jum] } : 0; else if (j === 6) c.value = 'TOTAL'; c.font = Object.assign({ bold: true }, font); c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t]; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6ECF5' } }; if (k.jum) c.alignment = { horizontal: 'right' }; });
+      const t = ws.getRow(r), rk = AJ.rekapNota(b.nota); t.height = 22;
+      KOLOM.forEach((k, j) => { const c = t.getCell(j + 1), hf = ws.getColumn(j + 1).letter; if (tanpaFee(j)) c.value = null; else if (k.jum) c.value = hari.length ? { formula: `SUBTOTAL(9,${hf}4:${hf}${r - 1})`, result: rk[k.jum] } : 0; else if (j === 6) c.value = 'JUMLAH SEMUA'; c.font = TEBAL; c.border = kotak; if (NF[k.t] && k.jum) c.numFmt = NF[k.t]; c.fill = kp.getCell(1).fill; if (k.jum) c.alignment = { horizontal: 'right' }; });
     });
     const wr = wb.addWorksheet('Rekapitulasi'); wr.columns = [{ width: 42 }, { width: 24 }];
     wr.addRow(['REKAPITULASI ' + l.toko.toUpperCase()]).font = { name: 'Poppins', size: 14, bold: true, color: { argb: 'FF00214D' } }; wr.addRow(['Periode: ' + l.periode]).font = font; wr.addRow([]);
@@ -62,10 +69,10 @@
       const rk = AJ.rekapNota(b.nota);
       d.autoTable({
         startY: 27, margin: { top: 27, left: 6, right: 6, bottom: 11 }, theme: 'grid', showFoot: 'lastPage',
-        head: [KOLOM.map(k => k.k)], body: b.nota.length ? b.nota.flatMap(AJ.barisNota).map((n, x) => KOLOM.map((k, y) => String(tanpaFee(y) ? '' : ang(k.t, k.v(n, x))) + (k.t === 'nama' && AJ.banyakBarang() ? '\n' + n.namaBarang : ''))) : [[{ content: 'Tidak ada penjualan pada periode ini.', colSpan: 20, styles: { halign: 'center' } }]],
+        head: [KOLOM.map(k => k.k)], body: b.nota.length ? Laporan.barisHari(b.nota).flatMap(h => h.baris.map(n => KOLOM.map((k, y) => String(tanpaFee(y) || ((y === 3 || y === 4) && !n.awal) ? '' : k.t === 'no' ? n.no : ang(k.t, k.v(n, 0))) + (k.t === 'nama' && AJ.banyakBarang() ? '\n' + n.namaBarang : ''))).concat(h.baris.length < 2 ? [] : [KOLOM.map((k, y) => ({ content: tanpaFee(y) ? '' : k.jum ? String(ang(k.t, h.jum[k.jum])) : y === 6 ? 'Jumlah ' + F.hari(h.t) : '', styles: { fontStyle: 'bold', fillColor: [243, 245, 249] } }))])) : [[{ content: 'Tidak ada penjualan pada periode ini.', colSpan: 20, styles: { halign: 'center' } }]],
         foot: [KOLOM.map((k, x) => tanpaFee(x) ? '' : k.jum ? ang(k.t, rk[k.jum]) : x === 6 ? 'TOTAL' : '')],
         styles: { fontSize: 6.4, cellPadding: { top: 1.1, bottom: 1.1, left: 0.8, right: 0.8 }, lineColor: [190, 190, 190], lineWidth: 0.1, textColor: 30, overflow: 'linebreak' },
-        headStyles: { fillColor: [0, 33, 77], textColor: 255, halign: 'center', valign: 'middle' }, footStyles: { fillColor: [230, 236, 245], textColor: 30 },
+        headStyles: { fillColor: [255, 194, 46], textColor: [0, 33, 77], halign: 'center', valign: 'middle' }, footStyles: { fillColor: [230, 236, 245], textColor: 30 },
         columnStyles: Object.fromEntries(KOLOM.map((k, x) => [x, { halign: ['uang', 'kg', 'num'].includes(k.t) ? 'right' : k.t === 'nama' ? 'left' : 'center', cellWidth: [11, 11, 15, 11, 15, 6.5, 'auto', 13.5, 9, 9, 12, 13.5, 11.5, 17, 16, 16, 16, 16.5, 16.5, 16.500][x] }])),
         didParseCell: c => { const k = KOLOM[c.column.index]; if (c.section === 'foot' && k && k.jum) c.cell.styles.halign = 'right'; },
         didDrawPage: () => kepala(b.nama)

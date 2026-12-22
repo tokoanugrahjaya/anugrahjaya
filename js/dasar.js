@@ -3,7 +3,7 @@
   'use strict';
   const { F } = AJ, { esc, ikon } = UI;
   /** mode 'toko' = bekerja di satu cabang. mode 'pusat' = Administrator Unit memantau semua cabang (cab = penyaring cabang). */
-  const S = window.S = { user: null, hal: '', arg: '', mode: 'toko', cab: '', per: { m: 'bulan', t: '' }, ring: 'hari', stok: { m: 'hari', t: '', v: 'riwayat', b: '' }, cari: '', n: 1, ver: 'tunggu', byr: { metode: '', status: '' }, pel: '', bersih: { v: 'duga', pilih: new Set() } };
+  const S = window.S = { user: null, hal: '', arg: '', mode: 'toko', cab: '', per: { m: 'bulan', t: '' }, ring: 'hari', lap: { m: 'bulan', t: '', a: '', b: '', cab: null, tampil: '', urut: '', turun: 1, per: 25, buka: 0 }, stok: { m: 'hari', t: '', v: 'riwayat', b: '' }, cari: '', n: 1, ver: 'tunggu', byr: { metode: '', status: '' }, pel: '', bersih: { v: 'duga', pilih: new Set() } };
   const ROLE = { superadmin: 'Administrator Unit', operator: 'Admin Cabang', kasir: 'Kasir' };
   const sa = () => S.user.role === 'superadmin', kasir = () => S.user.role === 'kasir', admin = () => !kasir();
   const unit = () => S.user.tokoId || (AJ.semua('Toko').find(t => t.pusat) || {}).id || '';
@@ -18,6 +18,7 @@
   function rentang(p) {
     const t = p.t || AJ.kini(), y = t.slice(0, 4);
     if (p.m === 'hari') return { dari: t, sampai: t, nama: (t === AJ.kini() ? 'Hari ini, ' : F.hari(t) + ', ') + F.tglPdk(t), berkas: F.tglPjg(t) };
+    if (p.m === 'rentang') { const a = p.a || t.slice(0, 8) + '01', b = p.b || AJ.kini(), n = F.tglPdk(a) + ' sampai ' + F.tglPdk(b); return { dari: a, sampai: b, nama: n, berkas: n }; }
     if (p.m === 'minggu') { const a = AJ.geser(t, -((new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7)), b = AJ.geser(a, 6), n = F.tglPdk(a).replace(/ \d{4}$/, '') + ' sampai ' + F.tglPdk(b); return { dari: a, sampai: b, nama: n, berkas: n }; }
     if (p.m === 'bulan') { const n = F.BULAN[+t.slice(5, 7) - 1] + ' ' + y; return { dari: t.slice(0, 8) + '01', sampai: AJ.akhirBulan(t.slice(0, 7)), nama: n, berkas: n }; }
     return { dari: y + '-01-01', sampai: y + '-12-31', nama: 'Tahun ' + y, berkas: 'Tahun ' + y };
