@@ -15,6 +15,7 @@
     bulanan: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', tahunan: '<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
     atur: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3"/>',
     rumah: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', transfer: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 10h5l-2-2M14.5 14h-5l2 2"/>',
+    qris: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v6h-6v-2.5"/>', sebagian: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>',
     masuk: '<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 15v5h16v-5"/>', utang: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>',
     wa: '<path d="M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-3.8-1z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.7-2-1-1 .9a4.5 4.5 0 01-1.7-1.7l.9-1-1-2z"/>',
     lonceng: '<path d="M6 16V10.5a6 6 0 0112 0V16l1.5 2h-15z"/><path d="M10 21h4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', tutup: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -33,7 +34,7 @@
   const JUDUL = s => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const badge = s => `<span class="badge ${WARNA[s] || 'abu'}">${esc(JUDUL(s))}</span>`;
   const statusNota = n => n.sisa <= 0 ? 'LUNAS' : n.sisa < n.hargaJual ? 'SEBAGIAN' : 'BELUM BAYAR';
-  const METODE = { CASH: 'Cash', TRANSFER: 'Transfer', GIRO: 'Cek/Giro' };
+  const METODE = { CASH: 'Cash', TRANSFER: 'Transfer', GIRO: 'Cek/Giro', QRIS: 'QRIS' }, metode = b => METODE[b.bank === 'QRIS' ? 'QRIS' : b.metode];
 
   /* ---------- 20 kolom sesuai FORMAT LAPORAN PENJUALAN.xlsx ---------- */
   const KOLOM = [
@@ -47,14 +48,14 @@
   const fmt = (t, v) => t === 'uang' ? F.rp(v) : t === 'kg' ? F.kg(v) : t === 'num' ? F.num(v) : t === 'tgl' ? F.tgl(v) : v;
   function tabelNota(a, o) {
     o = o || {};
-    const mulai = o.mulai || 0, r = AJ.rekapNota(o.semua || a);
+    const r = AJ.rekapNota(o.semua || a), mulai = o.mulai ? o.semua.slice(0, o.mulai).reduce((s, n) => s + n.items.length, 0) : 0, brg = AJ.banyakBarang();
     if (!a.length) return kosong(o.kosong || 'Belum ada penjualan pada periode ini.', o.ajak);
-    return `<div class="tabel" data-gulir="nota"><table class="nota"><thead><tr>${KOLOM.map(k => `<th class="${k.t}">${k.k}</th>`).join('')}${o.toko ? '<th>Toko</th>' : ''}<th>Kode</th><th>Status</th></tr></thead><tbody>${a.map((n, i) =>
+    return `<div class="tabel" data-gulir="nota"><table class="nota"><thead><tr>${KOLOM.map(k => `<th class="${k.t}">${k.k}</th>`).join('')}${brg ? '<th>Barang</th>' : ''}${o.toko ? '<th>Toko</th>' : ''}<th>Kode</th><th>Status</th></tr></thead><tbody>${a.flatMap(AJ.barisNota).map((n, i) =>
       `<tr data-aksi="nota" data-id="${n.id}" tabindex="0">${KOLOM.map(k => {
         const v = k.v(n, i + mulai), kc = k.kecil && k.kecil(n);
         return `<td class="${k.t}${k.k === 'Total Sisa' && v > 0 ? ' utang' : ''}">${esc(fmt(k.t, v))}${kc ? `<small title="Belum dihitung sebagai pembayaran">menunggu ${F.rp(kc)}</small>` : ''}</td>`;
-      }).join('')}${o.toko ? `<td>${esc(namaToko(n.tokoId))}</td>` : ''}<td>${esc(n.kode)}</td><td>${badge(statusNota(n))}</td></tr>`).join('')}</tbody>
-      <tfoot><tr>${KOLOM.map((k, i) => `<td class="${k.t}">${k.jum ? fmt(k.t, r[k.jum]) : i === 6 ? 'TOTAL' : ''}</td>`).join('')}${o.toko ? '<td></td>' : ''}<td></td><td></td></tr></tfoot></table></div>`;
+      }).join('')}${brg ? `<td>${esc(n.namaBarang)}</td>` : ''}${o.toko ? `<td>${esc(namaToko(n.tokoId))}</td>` : ''}<td>${esc(n.kode)}</td><td>${badge(statusNota(n))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr>${KOLOM.map((k, i) => `<td class="${k.t}">${k.jum ? fmt(k.t, r[k.jum]) : i === 6 ? 'TOTAL' : ''}</td>`).join('')}${brg ? '<td></td>' : ''}${o.toko ? '<td></td>' : ''}<td></td><td></td></tr></tfoot></table></div>`;
   }
   const namaToko = id => (AJ.ambil('Toko', id) || {}).nama || '-';
   const kosong = (t, ajak) => `<div class="kosong"><p>${esc(t)}</p>${ajak || ''}</div>`;
@@ -80,7 +81,7 @@
   function yakin(judul, teks, tombol, o) {
     o = o || {};
     return new Promise(ok => {
-      dialog(judul, `<form id="f-yakin"><p>${esc(teks)}</p>${o.alasan ? `<label class="isian"><span>${esc(o.alasan)}</span><textarea name="alasan" rows="3" maxlength="300" ${o.wajibIsi === false ? '' : 'required'} autofocus></textarea></label>` : ''}<footer><button type="button" class="btn" id="tdk">Batal</button><button class="btn ${o.kelas || 'bahaya'}" ${o.alasan ? '' : 'autofocus'}>${esc(tombol)}</button></footer></form>`);
+      dialog(judul, `<form id="f-yakin">${teks ? `<p>${esc(teks)}</p>` : ''}${o.html || ''}${o.alasan ? `<label class="isian"><span>${esc(o.alasan)}</span><textarea name="alasan" rows="3" maxlength="300" ${o.wajibIsi === false ? '' : 'required'} autofocus></textarea></label>` : ''}<footer><button type="button" class="btn" id="tdk">Batal</button><button class="btn ${o.kelas || 'bahaya'}" ${o.alasan ? '' : 'autofocus'}>${esc(tombol)}</button></footer></form>`);
       $('#tdk').onclick = () => { tutup(); ok(null); };
       $('#f-yakin').onsubmit = e => { e.preventDefault(); const a = o.alasan ? e.target.alasan.value.trim() : 'ya'; if (o.alasan && o.wajibIsi !== false && !a) return; tutup(); ok(a || ' '); };
     });
@@ -161,5 +162,5 @@
     const r = tip.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, e.clientX - r.width / 2)) + 'px'; tip.style.top = Math.max(8, e.clientY - r.height - 14) + 'px';
   });
 
-  window.UI = { esc, $, $$, ikon, badge, statusNota, METODE, KOLOM, fmt, tabelNota, namaToko, kosong, tabel, kartu, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, tgl, unggah, kecilkan, grafik, JUDUL };
+  window.UI = { esc, $, $$, ikon, badge, statusNota, METODE, metode, KOLOM, fmt, tabelNota, namaToko, kosong, tabel, kartu, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, tgl, unggah, kecilkan, grafik, JUDUL };
 })();

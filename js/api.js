@@ -27,7 +27,7 @@
     simpan: (k, v) => tx('kv', 'readwrite', s => s.put(v, k)).catch(e => console.warn('Simpanan perangkat gagal: ' + e.message)),
     hapus: k => tx('kv', 'readwrite', s => s.delete(k)).catch(() => null)
   };
-  const kunciData = u => 'db:' + [u.id, u.role, u.tokoId].join(':');
+  const kunciData = u => 'db2:' + [u.id, u.role, u.tokoId].join(':');
   let tundaSimpan;
   function simpanCache() { clearTimeout(tundaSimpan); tundaSimpan = setTimeout(() => { if (Sesi.data && AJ.DB.rev) Gudang.simpan(kunciData(Sesi.data.user), AJ.beku()); }, 150); }
 

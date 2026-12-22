@@ -35,7 +35,7 @@
   /* ---------- gudang data (diisi oleh sinkronisasi) ---------- */
   const DB = { rev: 0, t: {} };
   let V = {};                                   // catatan offline yang belum terkirim, ditampilkan bersama data asli
-  const TABEL = ['Toko', 'Pengguna', 'Pelanggan', 'Transaksi', 'Pembayaran', 'RiwayatStatus', 'Stok', 'Notifikasi', 'Pengaturan'];
+  const TABEL = ['Toko', 'Pengguna', 'Pelanggan', 'Transaksi', 'Item', 'Barang', 'Pembayaran', 'RiwayatStatus', 'Stok', 'Notifikasi', 'Pengaturan'];
   function kosongkan() { DB.rev = 0; TABEL.forEach(n => { DB.t[n] = new Map(); }); V = {}; C = null; }
   let C = null;
   function terapkan(s) {
@@ -61,15 +61,16 @@
     const taruh = (n, o) => (V[n] || (V[n] = new Map())).set(o.id, Object.assign({ lokal: 1 }, o));
     antre.forEach(x => {
       const d = x.data, id = 'L:' + x.cid, u = { tokoId: d.tokoId, dibuat: x.waktu, dibuatOleh: x.nama || 'Perangkat ini' };
-      const bayar = (b, i, t, p) => taruh('Pembayaran', Object.assign({}, u, { id: id + '#' + i, transaksiId: t ? t.id : '', pelangganId: p.id, kode: t ? t.kode : 'NOTA LAMA', pelanggan: p.nama, tanggalTrx: t ? t.tanggal : '', tanggal: b.tanggal || d.tanggal, metode: b.metode, nominal: b.nominal, referensi: b.referensi || '', bank: b.bank || '', jatuhTempo: b.jatuhTempo || '', status: b.metode === 'CASH' ? ST.CASH : b.metode === 'GIRO' ? ST.GIRO : ST.TUNGGU, alasan: '', bukti: '', tokoId: p.tokoId }));
+      const bayar = (b, i, t, p) => taruh('Pembayaran', Object.assign({}, u, { id: id + '#' + i, transaksiId: t ? t.id : '', pelangganId: p.id, kode: t ? t.kode : 'NOTA LAMA', pelanggan: p.nama, tanggalTrx: t ? t.tanggal : '', tanggal: b.tanggal || d.tanggal, metode: b.metode === 'QRIS' ? 'TRANSFER' : b.metode, nominal: b.nominal, referensi: b.referensi || '', bank: b.metode === 'QRIS' ? 'QRIS' : b.bank || '', jatuhTempo: b.jatuhTempo || '', status: b.metode === 'CASH' ? ST.CASH : b.metode === 'GIRO' ? ST.GIRO : ST.TUNGGU, alasan: '', bukti: '', tokoId: p.tokoId }));
       if (x.aksi === 'trx.simpan') {
         let p = ambil('Pelanggan', d.pelangganId) || semua('Pelanggan').find(q => q.tokoId === d.tokoId && q.nama.toLowerCase() === d.pelangganNama.trim().toLowerCase());
         if (!p) { p = { id: 'L:p:' + d.pelangganNama.trim().toLowerCase(), tokoId: d.tokoId, nama: d.pelangganNama.trim(), telepon: '', alamat: '', saldoAwal: 0, dibuat: x.waktu }; taruh('Pelanggan', p); }
-        const t = Object.assign({}, u, { id, kode: 'Belum terkirim', tanggal: d.tanggal, pelangganId: p.id, md: d.md, isi: d.isi, jrg: d.jrg, harga: d.harga, catatan: d.catatan || '', modeFee: atur('modeFee') });
-        Object.assign(t, hitungNota(t)); taruh('Transaksi', t); (d.bayar || []).forEach((b, i) => bayar(b, i, t, p));
+        const t = Object.assign({}, u, { id, kode: 'Belum terkirim', tanggal: d.tanggal, pelangganId: p.id, catatan: d.catatan || '', modeFee: atur('modeFee') });
+        const its = (d.items || [d]).map((i, u2) => Object.assign({ id: id + '#i' + u2, tokoId: d.tokoId, transaksiId: id, urut: u2 + 1, barangId: barangId(i), langsung: i.langsung || 0, md: i.md, isi: i.isi, jrg: i.jrg, harga: i.harga }, hitungNota(Object.assign({ modeFee: t.modeFee }, i))));
+        its.forEach(i => taruh('Item', i)); ['kg', 'hargaJual', 'ttlFee', 'jrg'].forEach(k2 => { t[k2] = its.reduce((a2, i) => a2 + i[k2], 0); }); taruh('Transaksi', t); (d.bayar || []).forEach((b, i) => bayar(b, i, t, p));
       } else if (x.aksi === 'bayar.tambah') {
         const t = d.transaksiId ? ambil('Transaksi', d.transaksiId) : null, p = ambil('Pelanggan', t ? t.pelangganId : d.pelangganId); if (p && (t || !d.transaksiId)) bayar(d, 0, t, p);
-      } else if (x.aksi === 'stok.simpan') taruh('Stok', Object.assign({}, u, { id, tanggal: d.tanggal, jenis: d.jenis, kg: d.kg, keterangan: (d.keterangan || '') + ' (belum terkirim)' }));
+      } else if (x.aksi === 'stok.simpan') taruh('Stok', Object.assign({}, u, { id, tanggal: d.tanggal, jenis: d.jenis, kg: d.kg, barangId: d.barangId, keterangan: (d.keterangan || '') + ' (belum terkirim)' }));
     });
   }
   const PATUR = { perusahaan: 'ANUGRAH JAYA', alamat: '', telepon: '', rekening: '', modeFee: 'KG', stokMinus: '0' };
@@ -84,13 +85,15 @@
     else { fee = (t.harga || 0) - md; ttlFee = Math.round(fee * kg); }
     return { kg, hargaJual, fee, ttlFee };
   }
+  const BARANG_UTAMA = 'BRG-UTAMA', barangId = o => o.barangId || BARANG_UTAMA;
   const bulat = n => Math.round(n * 1000) / 1000;
   const urutWaktu = (a, b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : a.dibuat < b.dibuat ? -1 : a.dibuat > b.dibuat ? 1 : (a.kode || '') < (b.kode || '') ? -1 : 1;
 
   /* Menghitung stok berjalan dan piutang berjalan. Hasil disimpan sampai data berubah. */
   function hitung() {
     if (C) return C;
-    const perNota = new Map(), perLama = new Map();
+    const perNota = new Map(), perLama = new Map(), perItem = new Map();
+    semua('Item').forEach(i => (perItem.get(i.transaksiId) || perItem.set(i.transaksiId, []).get(i.transaksiId)).push(i));
     semua('Pembayaran').forEach(b => {
       const m = b.transaksiId ? perNota : perLama, k = b.transaksiId || b.pelangganId;
       (m.get(k) || m.set(k, []).get(k)).push(b);
@@ -102,21 +105,22 @@
       const sisaAwal = p.saldoAwal - jum(b, x => FINAL.has(x.status));
       pel.set(p.id, { p, bayarLama: b, sisaAwal, jalan: sisaAwal, jual: 0, bayar: p.saldoAwal - sisaAwal, tunggu: jum(b, x => !FINAL.has(x.status) && !GAGAL.has(x.status)), nota: 0, akhir: '' });
     });
-    const stok = new Map(semua('Toko').map(t => [t.id, 0])), gerak = [];
+    // Stok dihitung terpisah per toko DAN per barang
+    const stok = new Map(), gerak = [], ubahStok = (tokoId, bid, kg) => { const k = tokoId + '|' + bid, awal = stok.get(k) || 0, akhir = bulat(awal + kg); stok.set(k, akhir); return { kunci: k, barangId: bid, awal, akhir }; };
     const kejadian = semua('Stok').map(s => ({ s, tanggal: s.tanggal, dibuat: s.dibuat, u: 0 }))
       .concat(semua('Transaksi').map(t => ({ t, tanggal: t.tanggal, dibuat: t.dibuat, kode: t.kode, u: 1 })))
       .sort((a, b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : a.u - b.u || urutWaktu(a, b));
     const nota = [];
     kejadian.forEach(k => {
-      const o = k.s || k.t, awal = stok.get(o.tokoId) || 0, akhir = bulat(awal + (k.s ? o.kg : -o.kg));
-      stok.set(o.tokoId, akhir);
-      gerak.push({ tokoId: o.tokoId, tanggal: o.tanggal, dibuat: o.dibuat, jenis: k.s ? o.jenis : 'JUAL', kg: k.s ? o.kg : -o.kg, awal, akhir, ket: k.s ? o.keterangan : '', id: o.id, kode: o.kode, oleh: o.dibuatOleh });
-      if (!k.t) return;
+      const o = k.s || k.t, catat = (g, kg, x) => gerak.push(Object.assign(g, { tokoId: o.tokoId, tanggal: o.tanggal, dibuat: o.dibuat, kg, id: o.id, kode: o.kode, oleh: o.dibuatOleh }, x));
+      if (k.s) return catat(ubahStok(o.tokoId, barangId(o), o.kg), o.kg, { jenis: o.jenis, ket: o.keterangan });
+      // Nota lama tanpa rincian dianggap berisi satu barang utama
+      const items = (perItem.get(o.id) || [o]).slice().sort((x, y) => (x.urut || 0) - (y.urut || 0)).map(i => { const bid = barangId(i), g = ubahStok(o.tokoId, bid, -i.kg); catat(g, -i.kg, { jenis: 'JUAL', ket: '' }); return { barangId: bid, namaBarang: (ambil('Barang', bid) || {}).nama || 'Barang utama', md: i.md, isi: i.isi, jrg: i.jrg, kg: i.kg, harga: i.harga, hargaJual: i.hargaJual, fee: i.fee, ttlFee: i.ttlFee, langsung: i.langsung || 0, stokAwal: g.awal, stokAkhir: g.akhir }; });
       const b = perNota.get(o.id) || [], c = pel.get(o.pelangganId) || { p: { nama: '(terhapus)' }, jalan: 0 };
       const cash = jum(b, x => x.metode === 'CASH'), trf = jum(b, x => x.metode === 'TRANSFER' && FINAL.has(x.status)), giro = jum(b, x => x.metode === 'GIRO' && FINAL.has(x.status));
       const sisa = o.hargaJual - cash - trf - giro, tunggu = jum(b, x => !FINAL.has(x.status) && !GAGAL.has(x.status));
       nota.push(Object.assign({}, o, {
-        nama: c.p.nama, stokAwal: awal, stokAkhir: akhir, cash, trf, giro, sisa, lama: c.jalan, totalSisa: c.jalan + sisa, bayar: b, tunggu,
+        nama: c.p.nama, items, stokAwal: items[0].stokAwal, stokAkhir: items[items.length - 1].stokAkhir, cash, trf, giro, sisa, lama: c.jalan, totalSisa: c.jalan + sisa, bayar: b, tunggu,
         trfTunggu: jum(b, x => x.metode === 'TRANSFER' && (x.status === ST.TUNGGU || x.status === ST.PERIKSA)), trfBelum: jum(b, x => x.status === ST.BELUM), giroTunggu: jum(b, x => x.status === ST.GIRO)
       }));
       c.jalan += sisa; c.jual += o.hargaJual; c.bayar += o.hargaJual - sisa; c.tunggu += tunggu; c.nota++; c.akhir = o.tanggal;
@@ -150,8 +154,23 @@
     h.nota.forEach(n => { if (!cocokToko(tokoId)(n)) return; if (n.tanggal < dari) lama += n.sisa; else if (n.tanggal <= sampai) periode += n.sisa; });
     return { lama, total: lama + periode };
   }
-  function stokKini(tokoId) { const s = hitung().stok; return tokoId ? s.get(tokoId) || 0 : bulat([...s.values()].reduce((a, b) => a + b, 0)); }
+function stokKini(tokoId, bid) { const s = hitung().stok; if (tokoId && bid) return s.get(tokoId + '|' + bid) || 0; let n = 0; s.forEach((v, k) => { if (!tokoId || k.startsWith(tokoId + '|')) n += v; }); return bulat(n); }
+  /** Barang yang stoknya di bawah batas, hanya yang pernah tercatat di toko itu. */
+  function stokTipis(t) { return [...hitung().stok].filter(([k, v]) => k.startsWith(t.id + '|') && v <= t.stokMin).map(([k, v]) => ({ barang: ambil('Barang', k.slice(t.id.length + 1)), stok: v })).filter(x => x.barang && x.barang.aktif); }
+  /**
+   * Satu nota menjadi satu baris laporan per barang (tetap 20 kolom). Pembayaran dibagikan berurutan ke tiap barang,
+   * sehingga rumus Sisa = Harga Jual - pembayaran benar di setiap baris dan jumlahnya sama dengan nota.
+   */
+  function barisNota(n) {
+    if (n.items.length === 1) return [Object.assign({}, n, n.items[0])];
+    let cash = n.cash, trf = n.trf, giro = n.giro, lama = n.lama;
+    return n.items.map((i, x) => {
+      let s = i.hargaJual; const amb = v => { const a = Math.min(v, s); s -= a; return a; }, c = amb(cash), t = amb(trf), g = amb(giro); cash -= c; trf -= t; giro -= g;
+      const r = Object.assign({}, n, i, { cash: c, trf: t, giro: g, sisa: s, lama, totalSisa: lama + s, lanjutan: x > 0 }); if (x) Object.assign(r, { trfTunggu: 0, trfBelum: 0, giroTunggu: 0 }); lama += s; return r;
+    });
+  }
+  const banyakBarang = () => semua('Barang').length > 1;
 
   kosongkan();
-  window.AJ = { F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, stokKini, cocokToko, bulat };
+  window.AJ = { F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, stokKini, stokTipis, barisNota, banyakBarang, barangId, cocokToko, bulat };
 })();

@@ -26,7 +26,10 @@
       ws.mergeCells('D2:T2'); ws.getCell('D2').value = b.nama + '  |  Periode: ' + l.periode; ws.getCell('D2').font = font;
       const kp = ws.getRow(3); kp.height = 22;
       KOLOM.forEach((k, i) => { const c = kp.getCell(i + 1); c.value = k.k; c.font = Object.assign({ bold: true }, font); c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = kotak; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3B0' } }; });
-      b.nota.forEach((n, i) => {
+      const baris = b.nota.flatMap(AJ.barisNota), brg = AJ.banyakBarang();
+      if (brg) { ws.getColumn(21).width = 22; const c = kp.getCell(21); c.value = 'Barang'; c.font = Object.assign({ bold: true }, font); c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = kotak; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3B0' } }; }
+      baris.forEach((n, i) => {
+        if (brg) { const c = ws.getRow(i + 4).getCell(21); c.value = n.namaBarang; c.font = font; c.border = kotak; }
         const r = i + 4, row = ws.getRow(r); row.height = 19;
         const rumus = { 2: n.modeFee === 'KG' ? `M${r}-A${r}` : `N${r}-A${r}`, 3: n.modeFee === 'NOTA' ? `B${r}` : `ROUND(B${r}*K${r},0)`, 11: `ROUND(I${r}*J${r},3)`, 12: `H${r}-K${r}`, 14: `ROUND(K${r}*M${r},0)`, 18: `N${r}-O${r}-P${r}-Q${r}`, 20: `R${r}+S${r}` };
         KOLOM.forEach((k, j) => {
@@ -36,7 +39,7 @@
           c.alignment = { horizontal: k.t === 'nama' ? 'left' : ['uang', 'kg', 'num'].includes(k.t) ? 'right' : 'center' };
         });
       });
-      const a = b.nota.length + 3, t = ws.getRow(a + 1), rk = AJ.rekapNota(b.nota);
+      const a = baris.length + 3, t = ws.getRow(a + 1), rk = AJ.rekapNota(b.nota);
       KOLOM.forEach((k, j) => { const c = t.getCell(j + 1), h = ws.getColumn(j + 1).letter; if (k.jum) c.value = b.nota.length ? { formula: `SUM(${h}4:${h}${a})`, result: rk[k.jum] } : 0; else if (j === 6) c.value = 'TOTAL'; c.font = Object.assign({ bold: true }, font); c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t]; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3B0' } }; if (k.jum) c.alignment = { horizontal: 'right' }; });
     });
     const wr = wb.addWorksheet('Rekapitulasi'); wr.columns = [{ width: 42 }, { width: 24 }];
@@ -55,7 +58,7 @@
       const rk = AJ.rekapNota(b.nota);
       d.autoTable({
         startY: 27, margin: { top: 27, left: 6, right: 6, bottom: 11 }, theme: 'grid', showFoot: 'lastPage',
-        head: [KOLOM.map(k => k.k)], body: b.nota.length ? b.nota.map((n, x) => KOLOM.map(k => String(ang(k.t, k.v(n, x))))) : [[{ content: 'Tidak ada penjualan pada periode ini.', colSpan: 20, styles: { halign: 'center' } }]],
+        head: [KOLOM.map(k => k.k)], body: b.nota.length ? b.nota.flatMap(AJ.barisNota).map((n, x) => KOLOM.map(k => String(ang(k.t, k.v(n, x))) + (k.t === 'nama' && AJ.banyakBarang() ? '\n' + n.namaBarang : ''))) : [[{ content: 'Tidak ada penjualan pada periode ini.', colSpan: 20, styles: { halign: 'center' } }]],
         foot: [KOLOM.map((k, x) => k.jum ? ang(k.t, rk[k.jum]) : x === 6 ? 'TOTAL' : '')],
         styles: { fontSize: 6.4, cellPadding: { top: 1.1, bottom: 1.1, left: 0.8, right: 0.8 }, lineColor: [190, 190, 190], lineWidth: 0.1, textColor: 30, overflow: 'linebreak' },
         headStyles: { fillColor: [255, 229, 138], textColor: 30, halign: 'center', valign: 'middle' }, footStyles: { fillColor: [255, 243, 176], textColor: 30 },
@@ -77,19 +80,19 @@
   }
   /* ---------- nota untuk pembeli: tanpa modal dan fee ---------- */
   function barisNota(n) {
-    const t = AJ.ambil('Toko', n.tokoId) || {}, b = [['Tunai', n.cash], ['Transfer', n.trf], ['Transfer (menunggu dicek)', n.trfTunggu], ['Cek/Giro', n.giro], ['Cek/Giro (belum cair)', n.giroTunggu]].filter(x => x[1]);
-    return { t, kode: n.kode === 'Belum terkirim' ? 'menyusul' : n.kode, tgl: F.hari(n.tanggal) + ', ' + F.tgl(n.tanggal), barang: `${F.num(n.jrg)} Jrg x ${F.num(n.isi)} Kg = ${F.num(n.kg)} Kg`, b };
+    const t = AJ.ambil('Toko', n.tokoId) || {}, b = [['Tunai', n.cash], ['Transfer/QRIS', n.trf], ['Transfer/QRIS (sedang dicek)', n.trfTunggu], ['Cek/Giro', n.giro], ['Cek/Giro (belum cair)', n.giroTunggu]].filter(x => x[1]);
+    return { t, kode: n.kode === 'Belum terkirim' ? 'menyusul' : n.kode, tgl: F.hari(n.tanggal) + ', ' + F.tgl(n.tanggal), items: n.items.map(i => ({ nama: AJ.banyakBarang() ? i.namaBarang : 'Barang', rinci: (i.langsung ? '' : `${F.num(i.jrg)} Jrg x ${F.num(i.isi)} = `) + `${F.num(i.kg)} Kg x ${F.rp(i.harga)}`, jumlah: F.rp(i.hargaJual) })), b };
   }
   function cetakNota(n) {
     const x = barisNota(n), e = UI.esc, br = (l, v, k) => `<div class="${k || ''}"><span>${l}</span><b>${v}</b></div>`;
     let s = UI.$('#struk'); if (!s) { s = document.createElement('div'); s.id = 'struk'; document.body.append(s); }
-    s.innerHTML = `<img src="img/logo.png" alt=""><p class="t">${e(x.t.nama || '')}${x.t.alamat ? '<br>' + e(x.t.alamat) : ''}${x.t.telepon ? '<br>Telp. ' + e(x.t.telepon) : ''}</p><hr>${br('No. nota', e(x.kode))}${br('Tanggal', x.tgl)}${br('Pembeli', e(n.nama))}<hr>${br('Barang', x.barang)}${br('Harga per Kg', F.rp(n.harga))}${br('TOTAL', F.rp(n.hargaJual), 'b')}<hr>${x.b.map(y => br(y[0], F.rp(y[1]))).join('')}${br(n.sisa > 0 ? 'Belum lunas' : 'Status', n.sisa > 0 ? F.rp(n.sisa) : 'LUNAS')}${n.lama > 0 ? br('Utang nota lama', F.rp(n.lama)) + br('Total utang', F.rp(n.totalSisa), 'b') : ''}<hr><p class="t">Terima kasih</p>`;
+    s.innerHTML = `<img src="img/logo.png" alt=""><p class="t">${e(x.t.nama || '')}${x.t.alamat ? '<br>' + e(x.t.alamat) : ''}${x.t.telepon ? '<br>Telp. ' + e(x.t.telepon) : ''}</p><hr>${br('No. nota', e(x.kode))}${br('Tanggal', x.tgl)}${br('Pembeli', e(n.nama))}<hr>${x.items.map(i => br(e(i.nama), i.jumlah) + `<p>${i.rinci}</p>`).join('')}<hr>${br('TOTAL', F.rp(n.hargaJual), 'b')}<hr>${x.b.map(y => br(y[0], F.rp(y[1]))).join('')}${br(n.sisa > 0 ? 'Belum lunas' : 'Status', n.sisa > 0 ? F.rp(n.sisa) : 'LUNAS')}${n.lama > 0 ? br('Utang nota lama', F.rp(n.lama)) + br('Total utang', F.rp(n.totalSisa), 'b') : ''}<hr><p class="t">Terima kasih</p>`;
     const im = UI.$('img', s), jalan = () => { document.body.classList.add('cetak-nota'); window.print(); setTimeout(() => document.body.classList.remove('cetak-nota'), 800); };
     im.complete ? jalan() : (im.onload = im.onerror = jalan);
   }
   function teksNota(n) {
     const x = barisNota(n);
-    return [`*${AJ.atur('perusahaan')}* - ${x.t.nama || ''}`, `Nota: ${x.kode}`, x.tgl, '', `Pembeli: ${n.nama}`, `Barang: ${x.barang}`, `Harga per Kg: ${F.rp(n.harga)}`, `*Total: ${F.rp(n.hargaJual)}*`, ...x.b.map(y => `${y[0]}: ${F.rp(y[1])}`), n.sisa > 0 ? `Belum lunas: ${F.rp(n.sisa)}` : 'Status: LUNAS', ...(n.lama > 0 ? [`Utang nota lama: ${F.rp(n.lama)}`, `*Total utang: ${F.rp(n.totalSisa)}*`] : []), '', 'Terima kasih.'].join('\n');
+    return [`*${AJ.atur('perusahaan')}* - ${x.t.nama || ''}`, `Nota: ${x.kode}`, x.tgl, '', `Pembeli: ${n.nama}`, ...x.items.map(i => `${i.nama}: ${i.rinci} = ${i.jumlah}`), `*Total: ${F.rp(n.hargaJual)}*`, ...x.b.map(y => `${y[0]}: ${F.rp(y[1])}`), n.sisa > 0 ? `Belum lunas: ${F.rp(n.sisa)}` : 'Status: LUNAS', ...(n.lama > 0 ? [`Utang nota lama: ${F.rp(n.lama)}`, `*Total utang: ${F.rp(n.totalSisa)}*`] : []), '', 'Terima kasih.'].join('\n');
   }
   function waNota(n) {
     let h = String((AJ.ambil('Pelanggan', n.pelangganId) || {}).telepon || '').replace(/\D/g, ''); if (h.startsWith('0')) h = '62' + h.slice(1); else if (h.startsWith('8')) h = '62' + h;
