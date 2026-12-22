@@ -14,7 +14,6 @@
   const cekTransfer = () => sa() || (S.user.role === 'operator' && !!(AJ.ambil('Toko', S.user.tokoId) || {}).pusat);
   const lihatFee = () => sa() || AJ.atur('feeKaryawan') !== '0';
   const cabang = semua => AJ.semua('Toko').filter(t => semua || t.aktif).sort((a, b) => b.pusat - a.pusat || (a.kode < b.kode ? -1 : 1));
-  const namaCakup = () => cakup() ? UI.namaToko(cakup()) : 'Semua cabang';
   const cid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
   /* ---------- periode ---------- */
@@ -82,5 +81,5 @@
     const t = cabang(), seri = t.slice(0, t.length > 5 ? 4 : 5).map((x, i) => ({ nama: x.nama, warna: WARNATOKO[i], nilai: h.map(d => (v[x.id] || {})[d] || 0) })); if (t.length > 5) seri.push({ nama: 'Cabang lain', warna: WARNATOKO[4], nilai: h.map(d => t.slice(4).reduce((s, x) => s + ((v[x.id] || {})[d] || 0), 0)) });
     return UI.grafik({ bentuk, nama: (bentuk ? 'Grafik garis penjualan' : 'Grafik batang pendapatan') + ' per toko, ' + (n > 1 ? n + ' hari terakhir' : 'hari ini'), angka: n === 1, kosong: n === 1 ? 'Belum ada penjualan hari ini.' : '', label: h.map(d => n === 1 ? F.hari(d) + ', ' + F.tglPjg(d) : F.hari(d).slice(0, 3) + ' ' + +d.slice(8)), judul: h.map(d => F.hari(d) + ', ' + F.tglPjg(d)), seri, jumlah: 1, fmt: F.ringkas, fmtPenuh: F.rp });
   }
-  window.Hal = { grafikToko, pusatId, sendiri, catat, ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, namaCakup, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
+  window.Hal = { grafikToko, pusatId, sendiri, catat, ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
 })();

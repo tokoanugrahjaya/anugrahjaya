@@ -77,5 +77,5 @@
     a.forEach((x, i) => { const p = i % per; if (i && !p) d.addPage(); gambar(d, x[0], logo, p * T, T, x[1]); if (p < per - 1) potong(d, (p + 1) * T); });
     d.setProperties({ title: 'Kuitansi ' + daftar.slice(0, 3).map(k => rapikan(k).nomor).join(', ') }); d.viewerPreferences({ PrintScaling: 'None' }); return d;
   }
-  window.Kuitansi = { rapikan, terbilang, code128, lebar128, qr, pdf, rp, num, tgl };
+  window.Kuitansi = { rapikan, terbilang, code128, lebar128, pdf, rp, num, tgl };
 })();

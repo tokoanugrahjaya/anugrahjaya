@@ -144,5 +144,5 @@
     'k-lagi'() { S.draf = null; if (H.pusat()) return void (location.hash = '#/riwayat'); App.gambar(); scrollTo(0, 0); },
     'nota-ubah'(el) { const n = AJ.hitung().notaId.get(el.dataset.id); UI.tutup(); S.draf = drafUbah(n); if (S.hal === 'kasir') App.gambar(); else location.hash = '#/kasir'; }
   };
-  window.Kasir = { halaman, ketik, kirim, aksi, simpanDraf, kunciDraf, drafBaru, itemBaru, segar, pasang(a) { App = a; } };
+  window.Kasir = { halaman, ketik, kirim, aksi, simpanDraf, kunciDraf, itemBaru, segar, pasang(a) { App = a; } };
 })();

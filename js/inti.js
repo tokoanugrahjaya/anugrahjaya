@@ -189,5 +189,5 @@
   const banyakBarang = () => semua('Barang').length > 1;
 
   kosongkan();
-  window.AJ = { hargaPakai, F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, rekapStok, stokKini, stokTipis, batasStok, barisNota, banyakBarang, barangId, cocokToko, bulat };
+  window.AJ = { hargaPakai, F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, rekapStok, stokKini, stokTipis, barisNota, banyakBarang, barangId, cocokToko, bulat };
 })();

@@ -157,5 +157,5 @@
   }
   const waNota = n => kirimWa(n.pelangganId, teksNota(n));
   async function waLunas(b) { await siapKw(); const k = Kuitansi.rapikan(kuitansiLunas(b)); kirimWa(b.pelangganId, [`*${k.perusahaan}* - ${k.toko.nama}`, `Pelunasan: ${k.nomor}`, k.tanggalKata, '', `Pelanggan: ${k.nama}`, ...k.rinci.map(x => `${x[0]}: ${F.rp(x[1])}`), `*${k.status}*`, ...(k.tautan ? ['', 'Lihat atau simpan kuitansi:', k.tautan] : []), '', 'Terima kasih.'].join('\n')); }
-  window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, unduhNota, waNota, waLunas, kuitansiNota, kuitansiLunas, cetakKuitansi, unduhKuitansi, pdfKuitansi };
+  window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, unduhNota, waNota, waLunas, kuitansiNota, kuitansiLunas, cetakKuitansi, unduhKuitansi };
 })();
