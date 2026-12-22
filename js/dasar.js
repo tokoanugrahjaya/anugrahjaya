@@ -3,7 +3,7 @@
   'use strict';
   const { F } = AJ, { esc, ikon } = UI;
   /** mode 'toko' = bekerja di toko sendiri. mode 'pusat' = Administrator Pusat melihat semua cabang (cab = penyaring cabang). */
-  const S = window.S = { user: null, hal: '', arg: '', mode: 'toko', cab: '', per: { m: 'bulan', t: '' }, ring: 'hari', lap: { m: 'bulan', t: '', a: '', b: '', cab: null, tampil: '', urut: '', turun: 1, per: 25, buka: 0 }, stok: { m: 'hari', t: '', v: 'riwayat', b: '' }, cari: '', n: 1, ver: 'tunggu', byr: { metode: '', status: '' }, pel: '', bersih: { v: 'duga', pilih: new Set() } };
+  const S = window.S = { user: null, hal: '', arg: '', mode: 'toko', cab: '', per: { m: 'bulan', t: '' }, ring: 'hari', lap: { m: 'bulan', t: '', a: '', b: '', cab: null, tampil: '', urut: '', turun: 1, per: 25, buka: 0 }, stok: { m: 'hari', t: '', v: 'riwayat', b: '' }, cari: '', n: 1, ver: 'tunggu', byr: { metode: '', status: '' }, pel: '' };
   const ROLE = { superadmin: 'Administrator Pusat', operator: 'Admin Cabang', kasir: 'Kasir' };
   const sa = () => S.user.role === 'superadmin', kasir = () => S.user.role === 'kasir', admin = () => !kasir();
   const pusatId = () => (AJ.semua('Toko').find(t => t.pusat) || {}).id || (sa() ? S.user.tokoId : '') || '';   // akun cabang tidak menerima data toko lain, jadi hasilnya kosong
@@ -73,7 +73,7 @@
   /** Grafik penjualan harian n hari terakhir. */
   function grafikHari(n) {
     const k = AJ.kini(), h = [...Array(n)].map((_, i) => AJ.geser(k, i - n + 1)), v = {}; AJ.notaPeriode(cakup(), h[0], k).forEach(x => { v[x.tanggal] = (v[x.tanggal] || 0) + x.hargaJual; });
-    return UI.grafik({ L: n > 7 && lebar() ? 1240 : 0, nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#06264B', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
+    return UI.grafik({ bentuk: 'garis', L: n > 7 && lebar() ? 1240 : 0, nama: 'Grafik penjualan ' + n + ' hari terakhir', label: h.map(t => n > 7 ? String(+t.slice(8)) : F.hari(t).slice(0, 3)), judul: h.map(t => F.hari(t) + ', ' + F.tglPjg(t)), seri: [{ nama: 'Penjualan', warna: '#06264B', nilai: h.map(t => v[t] || 0) }], fmt: F.ringkas, fmtPenuh: F.rp });
   }
   window.Hal = { pusatId, sendiri, catat, ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, namaCakup, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
 })();

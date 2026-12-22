@@ -106,7 +106,7 @@
   function sumbu(maks) { if (maks <= 0) return [0, 1]; const p = Math.pow(10, Math.floor(Math.log10(maks))), l = [1, 2, 2.5, 5, 10].find(x => x * p >= maks / 4 * 1) * p; const s = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map(x => x * p).find(x => maks / x <= 4.01) || l; const a = []; for (let v = 0; v < maks + s * 0.999; v += s) a.push(v); return a; }
   /** o: {label[], judul[], seri:[{nama,warna,nilai[]}], bentuk:'batang'|'garis', fmt, fmtPenuh} */
   function grafik(o) {
-    const hp = innerWidth < 620, L = o.L || (hp ? 350 : 640), T = hp ? 210 : 230, ki = hp ? 52 : 62, ka = 8, at = 10, bw = 26, n = o.label.length, dalam = L - ki - ka, tinggi = T - at - bw;
+    const hp = innerWidth < 620, L = o.L || (hp ? 350 : 640), T = hp ? 210 : 230, ki = hp ? 52 : 62, ka = 8, at = o.bentuk === 'garis' ? 26 : 10, bw = 26, n = o.label.length, dalam = L - ki - ka, tinggi = T - at - bw;
     const semua = o.seri.flatMap(s => s.nilai);
     if (!semua.some(v => v)) return kosong('Belum ada data untuk grafik ini.');
     const min0 = Math.min(0, ...semua), tik = sumbu(Math.max(...semua, 1)), maks = tik[tik.length - 1], y = v => at + tinggi - (v - min0) / (maks - min0) * tinggi, w = dalam / n;
@@ -115,7 +115,9 @@
     g += o.label.map((l, i) => i % tiap ? '' : `<text x="${ki + w * (i + 0.5)}" y="${T - 8}" text-anchor="middle">${esc(l)}</text>`).join('');
     if (o.bentuk === 'garis') o.seri.forEach(s => {
       const pt = s.nilai.map((v, i) => v === null ? null : [ki + w * (i + 0.5), y(v)]).filter(Boolean); if (!pt.length) return;
-      g += `<path d="M${pt.map(p => p.map(x => x.toFixed(1)).join(',')).join('L')}" fill="none" stroke="${s.warna}" stroke-width="2" stroke-linejoin="round"/><circle cx="${pt[pt.length - 1][0]}" cy="${pt[pt.length - 1][1]}" r="4" fill="${s.warna}" stroke="#fff" stroke-width="2"/>`;
+const puncak = s.nilai.indexOf(Math.max(...s.nilai)), px = ki + w * (puncak + 0.5), py = y(s.nilai[puncak]), garis = pt.map(p => p.map(x => x.toFixed(1)).join(',')).join('L');
+      g += `<path d="M${garis}L${pt[pt.length - 1][0].toFixed(1)},${y(0)}L${pt[0][0].toFixed(1)},${y(0)}Z" fill="${s.warna}" opacity=".08"/><path d="M${garis}" fill="none" stroke="${s.warna}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pt.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${s.warna}" stroke="#fff" stroke-width="2"/>`).join('')}`;
+      if (o.seri.length === 1) g += `<text class="puncak" x="${puncak > n - 3 ? L - ka : puncak < 2 ? ki + 4 : px}" y="${py - 11}" text-anchor="${puncak > n - 3 ? 'end' : puncak < 2 ? 'start' : 'middle'}">${o.fmt(s.nilai[puncak])}</text>`;
     });
     else {
       const k = o.seri.length, lb = Math.min(22, (w * 0.72 - (k - 1) * 2) / k), grup = lb * k + 2 * (k - 1);
