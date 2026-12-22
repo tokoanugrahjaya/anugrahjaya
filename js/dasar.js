@@ -56,9 +56,18 @@
   const belah = (kiri, kanan) => `<div class="belah"><aside class="sisi">${kiri}</aside><div class="isikanan">${kanan}</div></div>`;
   /** Tabel khusus laptop. kepala = [[judul, jenis]], baris = [{aksi, id, n, sel: [html]}] */
   const tabel = (nama, kepala, a) => `<div class="hanyalebar tabel" tabindex="0" role="region" aria-label="${nama}"><table><thead><tr>${kepala.map(k => `<th class="${k[1] || ''}">${k[0]}</th>`).join('')}</tr></thead><tbody>${a.map(b => `<tr data-aksi="${b.aksi}" data-id="${esc(b.id || '')}"${b.n ? ` data-n="${esc(b.n)}"` : ''} tabindex="0">${b.sel.map((s, i) => `<td class="${kepala[i][1] || ''}">${s}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  /** Kolom Aksi: lihat (mata), ubah (pensil), hapus (tempat sampah). a = [[aksi, id, ikon, sebutan, mati]] */
+  const aksiBaris = a => `<div class="ikaksi">${a.filter(Boolean).map(x => `<button type="button" class="${x[2] === 'hapus' ? 'hps' : ''}" data-aksi="${x[0]}" data-id="${esc(x[1])}" title="${x[3]}" aria-label="${x[3]}" ${x[4] ? 'disabled' : ''}>${ikon(x[2])}</button>`).join('')}</div>`;
+  const AKSI = ['Aksi', 'tindak'];
+  /** Catatan cabang lain hanya bisa dilihat; yang masih menunggu internet belum bisa diubah. */
+  const bolehUbah = o => admin() && !o.lokal && !String(o.id).startsWith('L:') && sendiri(o.tokoId);
+  const aksiNota = n => aksiBaris([['nota', n.id, 'mata', 'Lihat nota'], bolehUbah(n) && ['nota-ubah', n.id, 'pena', 'Ubah nota'], bolehUbah(n) && ['nota-hapus', n.id, 'hapus', 'Hapus nota']]);
+  const aksiStok = s => aksiBaris([['stok-lihat', s.id, 'mata', 'Lihat catatan'], bolehUbah(s) && ['stok-ubah', s.id, 'pena', 'Ubah catatan'], bolehUbah(s) && ['stok-hapus', s.id, 'hapus', 'Hapus catatan']]);
+  /** Uang yang sudah dikonfirmasi Pusat hanya bisa dibatalkan Administrator Pusat. */
+  const bolehHapusBayar = b => { const final = AJ.FINAL.has(b.status) && b.metode !== 'CASH', milik = sendiri(b.tokoId); return !b.lokal && !!(sa() ? milik || final : admin() && milik && !final); };
   const lebar = () => matchMedia('(min-width:1024px)').matches;
   const tandaNota = n => `<span class="badge ${n.terbuka <= 0 ? 'hijau' : n.terbuka < n.hargaJual ? 'oranye' : 'merah'}">${n.terbuka <= 0 ? 'Lunas' : 'Sisa ' + F.rp(n.terbuka)}</span>`;
-  const tabelNota = (a, ringkas) => { const cab = !cakup() && pusat(); return tabel('Daftar transaksi', [ringkas ? null : ['Tanggal', 'tgl'], ['Pelanggan', 'nama'], ['Nota', 'tgl'], cab && ['Cabang'], ['Kg keluar', 'kg'], ['Harga jual', 'uang'], ['Status', 'status']].filter(Boolean), a.map(n => ({ aksi: 'nota', id: n.id, sel: [ringkas ? null : F.tglPdk(n.tanggal), `<b>${esc(n.nama)}</b>`, esc(n.kode), cab ? esc(UI.namaToko(n.tokoId)) : null, `<b>${F.num(n.kg)}</b>`, F.rp(n.hargaJual), tandaNota(n)].filter(x => x !== null) }))); };
+  const tabelNota = (a, ringkas) => { const cab = !cakup() && pusat(); return tabel('Daftar transaksi', [ringkas ? null : ['Tanggal', 'tgl'], ['Pelanggan', 'nama'], ['Nota', 'tgl'], cab && ['Cabang'], ['Kg keluar', 'kg'], ['Harga jual', 'uang'], ['Status', 'status'], ringkas ? null : AKSI].filter(Boolean), a.map(n => ({ aksi: 'nota', id: n.id, sel: [ringkas ? null : F.tglPdk(n.tanggal), `<b>${esc(n.nama)}</b>`, esc(n.kode), cab ? esc(UI.namaToko(n.tokoId)) : null, `<b>${F.num(n.kg)}</b>`, F.rp(n.hargaJual), tandaNota(n), ringkas ? null : aksiNota(n)].filter(x => x !== null && x !== false) }))); };
   const hariKe = t => t === AJ.kini() ? 'Hari ini' : t === AJ.geser(AJ.kini(), -1) ? 'Kemarin' : F.hari(t) + ', ' + F.tglPjg(t);
   /** Daftar yang dikelompokkan per tanggal, terbaru di atas. */
   function perHari(a, tgl, buat, jumlah) {
@@ -81,5 +90,5 @@
     const t = cabang(), seri = t.slice(0, t.length > 5 ? 4 : 5).map((x, i) => ({ nama: x.nama, warna: WARNATOKO[i], nilai: h.map(d => (v[x.id] || {})[d] || 0) })); if (t.length > 5) seri.push({ nama: 'Cabang lain', warna: WARNATOKO[4], nilai: h.map(d => t.slice(4).reduce((s, x) => s + ((v[x.id] || {})[d] || 0), 0)) });
     return UI.grafik({ bentuk, nama: (bentuk ? 'Grafik garis penjualan' : 'Grafik batang pendapatan') + ' per toko, ' + (n > 1 ? n + ' hari terakhir' : 'hari ini'), angka: n === 1, kosong: n === 1 ? 'Belum ada penjualan hari ini.' : '', label: h.map(d => n === 1 ? F.hari(d) + ', ' + F.tglPjg(d) : F.hari(d).slice(0, 3) + ' ' + +d.slice(8)), judul: h.map(d => F.hari(d) + ', ' + F.tglPjg(d)), seri, jumlah: 1, fmt: F.ringkas, fmtPenuh: F.rp });
   }
-  window.Hal = { grafikToko, pusatId, sendiri, catat, ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
+  window.Hal = { grafikToko, pusatId, sendiri, catat, ROLE, sa, kasir, admin, unit, pusat, cakup, cekTransfer, lihatFee, cabang, cid, rentang, geserPeriode, pilihan, periode, pilihCabang, kotakCari, btn, judul, tangki, kilo, angka, baris, daftar, aksiBaris, AKSI, bolehUbah, aksiNota, aksiStok, bolehHapusBayar, belah, tabel, tabelNota, lebar, perHari, hariKe, kartuNota, grafikHari, KATEGORI: ['Listrik', 'Transportasi', 'Upah', 'Sewa', 'Perbaikan', 'Lainnya'] };
 })();
