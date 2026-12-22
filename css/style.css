@@ -1,4 +1,4 @@
-/* ANUGRAH JAYA, sistem tampilan 2026.12.23.12
+/* ANUGRAH JAYA, sistem tampilan 2026.12.23.13
    Putih sebagai dasar, navy untuk struktur, merah hanya untuk tindakan utama dan minyak yang keluar. */
 @font-face { font-family: Jakarta; src: url(../font/jakarta.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
@@ -280,3 +280,4 @@ select { background: var(--putih) url("data:image/svg+xml,%3Csvg xmlns='http://w
 .duajrg > .isian input[data-angka] { text-align: center; font-size: 20px; font-weight: 700; } .duajrg > .isian > span { text-align: center; }
 .grafik text.puncak { font-weight: 800; font-size: 14px; fill: var(--navy); }
 .stokhari span { white-space: nowrap; } .stokhari b { font-size: 17px; }
+.tombolpel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; } .kecilkan { font-size: 14px; } .daftarpel { display: grid; gap: 12px; } .daftarpel .cari { position: sticky; top: -4px; z-index: 1; background: var(--putih); padding: 4px 0; } #q-pel-hasil { display: grid; gap: 10px; min-height: 46vh; align-content: start; } .daftarpel .saran button { min-height: 52px; } .saran b { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }

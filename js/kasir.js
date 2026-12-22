@@ -43,11 +43,20 @@
   }
   const sisa = h => angka([['Sisa sekarang', F.rp(h.sisa), h.sisa < 0 ? 'plus' : ''], ['Sisa nota lama', F.rp(h.lama)], ['Total sisa', F.rp(h.total), 'besar' + (h.total > 0 ? ' min' : '')]]);
   const bawah = h => `<b>${F.num(h.kg)} Kg</b><small>${F.rp(h.jual)}</small><small class="${h.sisa > 0 && h.jual ? 'min' : ''}">${h.sisa < 0 ? 'Lebih ' + F.rp(-h.sisa) : h.jual && !h.sisa ? 'Lunas' : 'Sisa ' + F.rp(h.sisa)}</small>`;
+  const pelToko = q => [...AJ.hitung().pel.values()].filter(c => c.p.tokoId === S.draf.tokoId && (!q || c.p.nama.toLowerCase().includes(q)));
+  const barisPel = c => `<button type="button" data-aksi="k-pelanggan" data-id="${c.p.id}"><b>${esc(c.p.nama)}</b>${c.jalan > 0 ? `<small>sisa ${F.rp(c.jalan)}</small>` : ''}</button>`;
+  /** Isi Daftar pelanggan: urut abjad, 50 nama sekali tampil supaya tetap ringan walau pelanggannya ratusan. */
+  function isiDaftarPel(teks, n) {
+    const q = teks.trim().toLowerCase(), a = pelToko(q).sort((x, y) => x.p.nama.toLowerCase() < y.p.nama.toLowerCase() ? -1 : 1);
+    if (!a.length) return `<p class="redup">Tidak ada pelanggan bernama "${esc(teks.trim())}".</p><button type="button" class="btn lebar" data-aksi="k-baru">${ikon('input')}<span>Tambah pelanggan baru</span></button>`;
+    return `<p class="redup kecilkan">${a.length} pelanggan${q ? ' cocok' : ', urut abjad'}</p><div class="saran">${a.slice(0, n).map(barisPel).join('')}</div>${a.length > n ? `<button type="button" class="btn lebar" data-aksi="k-daftar-lagi" data-n="${n + 50}">Tampilkan lebih banyak</button>` : ''}`;
+  }
   function saran() {
     const d = S.draf, q = d.nama.trim().toLowerCase(), pas = cariPel(d);
     if (pas) { const c = AJ.hitung().pel.get(pas.id); return `<p class="infopel ${c.jalan > 0 ? 'utang' : ''}">${ikon(c.jalan > 0 ? 'utang' : 'cek')}<span>${c.jalan > 0 ? `Sisa nota lama <b>${F.rp(c.jalan)}</b>` : c.jalan < 0 ? `Kelebihan bayar <b>${F.rp(-c.jalan)}</b>` : 'Tidak ada sisa nota lama'}</span></p>`; }
-    const a = [...AJ.hitung().pel.values()].filter(c => c.p.tokoId === d.tokoId && (!q || c.p.nama.toLowerCase().includes(q))).sort((x, y) => x.akhir < y.akhir ? 1 : x.akhir > y.akhir ? -1 : x.p.nama < y.p.nama ? -1 : 1).slice(0, H.lebar() ? 6 : q ? 5 : 4);
-    return (a.length ? `<div class="saran" role="group" aria-label="Pilih pelanggan">${a.map(c => `<button type="button" data-aksi="k-pelanggan" data-id="${c.p.id}"><b>${esc(c.p.nama)}</b>${c.jalan > 0 ? `<small>sisa ${F.rp(c.jalan)}</small>` : ''}</button>`).join('')}</div>` : '') + (q ? `<p class="redup">${a.length ? 'Bukan salah satu di atas? Tulis nama lengkapnya, tersimpan otomatis.' : 'Pelanggan baru, tersimpan otomatis bersama nota ini.'}</p>` : '');
+    // Card hanya memuat beberapa nama supaya tingginya tetap; selengkapnya ada di Daftar pelanggan
+    const semua = pelToko(q).sort((x, y) => x.akhir < y.akhir ? 1 : x.akhir > y.akhir ? -1 : x.p.nama < y.p.nama ? -1 : 1), a = semua.slice(0, q ? 4 : 3);
+    return (a.length ? `${q ? '' : '<p class="redup kecilkan">Terakhir belanja</p>'}<div class="saran" role="group" aria-label="Pilih pelanggan">${a.map(barisPel).join('')}</div>` : '') + (q ? `<p class="redup">${semua.length > a.length ? `${semua.length - a.length} nama lain cocok, ada di Daftar pelanggan.` : a.length ? 'Bukan salah satu di atas? Tulis nama lengkapnya, tersimpan otomatis.' : 'Pelanggan baru, tersimpan otomatis bersama nota ini.'}</p>` : '');
   }
   function barang(x, i, banyak) {
     const seringan = [...new Set(AJ.hitung().nota.filter(n => n.tokoId === S.draf.tokoId).slice(-80).reverse().flatMap(n => n.items.filter(y => y.barangId === x.barangId && !y.langsung).map(y => y.isi)).concat([5, 18, 20].map(k => +AJ.atur('isi' + k)).filter(Boolean)))].slice(0, 4);
@@ -71,7 +80,7 @@
     const d = S.draf; if (d.selesai) return selesai(d); const h = hitungDraf(), banyak = barangAktif().length > 1 || d.items.length > 1;
     return `<form id="f-kasir" class="kasir" autocomplete="off" novalidate><header class="judul"><button type="button" class="kotakik" data-aksi="k-keluar" aria-label="${d.ubah ? 'Batal mengubah' : 'Kembali'}">${ikon('kiri')}</button><h1>${d.ubah ? 'Ubah nota ' + esc(d.kode) : 'Transaksi stok keluar'}</h1></header>
       <div class="kolom k1"><section class="papan meter" id="k-meter" aria-live="polite">${meter(h)}</section>
-      <section class="bagian"><div class="kepalabagian"><h2>Pelanggan</h2>${UI.tgl(d.tanggal, { nama: 'tanggal', id: 'k-tgl', maks: AJ.kini(), k: 'tanggal', aria: 'Tanggal ' + F.tglPjg(d.tanggal) + ', ketuk untuk mengubah' })}</div>${isian('Nama pelanggan', 'nama', { id: 'k-nama', nilai: d.nama, maks: 80, contoh: 'Cari atau tulis nama baru' })}<div id="k-saran">${saran()}</div>${d.ubah ? '' : `<button type="button" class="tautan" data-aksi="k-baru">Tambah pelanggan baru</button>`}<p class="redup">${d.ubah ? 'Nomor nota tetap ' + esc(d.kode) : 'Nomor nota dibuat otomatis saat disimpan'}</p></section>
+      <section class="bagian"><div class="kepalabagian"><h2>Pelanggan</h2>${UI.tgl(d.tanggal, { nama: 'tanggal', id: 'k-tgl', maks: AJ.kini(), k: 'tanggal', aria: 'Tanggal ' + F.tglPjg(d.tanggal) + ', ketuk untuk mengubah' })}</div>${isian('Nama pelanggan', 'nama', { id: 'k-nama', nilai: d.nama, maks: 80, contoh: 'Cari atau tulis nama baru' })}<div id="k-saran">${saran()}</div><div class="tombolpel">${pelToko('').length ? `<button type="button" class="btn kecil" data-aksi="k-daftar">${ikon('pelanggan')}<span>Daftar pelanggan (${pelToko('').length})</span></button>` : ''}${d.ubah ? '' : `<button type="button" class="tautan" data-aksi="k-baru">Tambah pelanggan baru</button>`}</div><p class="redup">${d.ubah ? 'Nomor nota tetap ' + esc(d.kode) : 'Nomor nota dibuat otomatis saat disimpan'}</p></section>
       </div><div class="kolom k2"><section class="bagian"><h2>Stok keluar</h2>${d.items.length ? d.items.map((x, i) => barang(x, i, banyak)).join('') : UI.kosong('Belum ada barang yang dijual.')}${banyak ? btn('k-tambah', 'Tambah barang lain', { i: 'input', k: 'lebar' }) : ''}</section>
       <section class="bagian hasil"><h2>Hitungan otomatis</h2><div id="k-hasil">${hasil(h)}</div></section>
       </div><div class="kolom k3"><section class="bagian"><h2>Pembayaran</h2>${bayar(d)}<div id="k-sisa" class="kotaksisa">${sisa(h)}</div></section>
@@ -114,8 +123,14 @@
   }
 
   const aksi = {
-    'k-baru'() { UI.lompatPel(cariPel(S.draf) ? '' : S.draf.nama.trim()); },
-    'k-pelanggan'(el) { S.draf.nama = AJ.ambil('Pelanggan', el.dataset.id).nama; $('#k-nama').value = S.draf.nama; isi('#k-saran', saran()); segar(); if (matchMedia('(pointer:fine)').matches) { const j = $('#f-kasir [name="jrg-0"]'); if (j) j.focus(); } },
+    'k-daftar'() {
+      const fokus = matchMedia('(pointer:fine)').matches;      // di HP papan ketik tidak langsung menutupi daftar
+      UI.dialog('Daftar pelanggan', `<div class="cepat daftarpel"><label class="cari">${ikon('cari')}<input type="search" id="q-pel" ${fokus ? 'autofocus' : ''} autocomplete="off" placeholder="Cari nama pelanggan" aria-label="Cari nama pelanggan"></label><div id="q-pel-hasil" aria-live="polite">${isiDaftarPel('', 50)}</div></div>`);
+      $('#q-pel').oninput = e => { $('#q-pel-hasil').innerHTML = isiDaftarPel(e.target.value, 50); };
+    },
+    'k-daftar-lagi'(el) { $('#q-pel-hasil').innerHTML = isiDaftarPel($('#q-pel').value, +el.dataset.n); },
+    'k-baru'() { const q = $('#q-pel'); UI.lompatPel(q ? q.value.trim() : cariPel(S.draf) ? '' : S.draf.nama.trim()); },
+    'k-pelanggan'(el) { S.draf.nama = AJ.ambil('Pelanggan', el.dataset.id).nama; if ($('#q-pel')) UI.tutup(); $('#k-nama').value = S.draf.nama; isi('#k-saran', saran()); segar(); if (matchMedia('(pointer:fine)').matches) { const j = $('#f-kasir [name="jrg-0"]'); if (j) j.focus(); } },
     'k-jrg'(el) { const x = S.draf.items[+el.dataset.id]; x.jrg = Math.max(0, AJ.bulat(x.jrg + +el.dataset.n)); $(`#f-kasir [name="jrg-${el.dataset.id}"]`).value = UI.isiNum(x.jrg); segar(); },
     'k-isi'(el) { S.draf.items[+el.dataset.id].isi = +el.dataset.n; $(`#f-kasir [name="isi-${el.dataset.id}"]`).value = UI.isiNum(+el.dataset.n); segar(); },
     'k-lunas'(el) { const d = S.draf, k = el.dataset.n, h = hitungDraf(), v = Math.max(0, h.jual - (h.bayar - d[k])); if (!h.jual) return toast('Isi jumlah stok keluar dulu.', 'info'); d[k] = v; $(`#f-kasir [name="${k}"]`).value = UI.isiUang(v); segar(); },
