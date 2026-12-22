@@ -7,7 +7,7 @@
   /* ---------- navigasi: lima tombol, isinya menurut peran ---------- */
   const NAV = () => H.pusat() ? [['ringkasan', 'Ringkasan', 'ringkasan'], ['cabang', 'Cabang', 'cabang'], ['verifikasi', 'Verifikasi', 'verifikasi'], ['laporan', 'Laporan', 'bulanan'], ['menu', 'Pengaturan', 'atur']] : [['beranda', 'Beranda', 'rumah'], ['stok', 'Stok', 'tetes'], ['kasir', 'Kasir', 'keluarstok'], H.kasir() ? ['riwayat', 'Riwayat', 'data'] : ['laporan', 'Laporan', 'bulanan'], ['menu', 'Pengaturan', 'atur']];
   const LAMA = { input: 'kasir', data: 'riwayat', bayar: 'pembayaran', dashboard: 'laporan', keuangan: 'laporan', fee: 'laporan', harian: 'laporan', bulanan: 'laporan', tahunan: 'laporan', toko: 'cabang', sistem: 'pengaturan', atur: 'pengaturan' };
-  const boleh = h => h !== 'sandi' && bolehHal(h), bolehHal = h => NAV().some(x => x[0] === h) || HL.grupMenu().some(g => g[1].includes(h)) || (h === 'kasir' && S.draf && S.draf.ubah && !H.kasir());
+  const boleh = h => h !== 'sandi' && bolehHal(h), bolehHal = h => NAV().some(x => x[0] === h) || HL.bolehRute(h) || (h === 'kasir' && S.draf && S.draf.ubah && !H.kasir());
   const induk = () => (NAV().find(x => x[0] === S.hal) || NAV()[4])[0];
 
   /* ---------- masuk ---------- */
@@ -284,7 +284,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Mode offline tidak aktif: ' + e.message));
 
   /* Dibuka tepat saat versi baru sedang dipasang, halaman bisa lama sementara berkasnya baru. Muat ulang sekali supaya sama. */
-  const VERSI = '2026.12.23.20';
+  const VERSI = '2026.12.23.22';
   function campur() {
     if (document.documentElement.dataset.versi === VERSI || !navigator.onLine) return false;
     try { if (sessionStorage.getItem('aj_muat') === VERSI) return false; sessionStorage.setItem('aj_muat', VERSI); } catch (e) { return false; }
