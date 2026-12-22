@@ -25,6 +25,7 @@
     hari: t => HARI[new Date(t + 'T00:00:00Z').getUTCDay()],
     tgl: t => t ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(0, 4) : '',
     tglPjg: t => t ? Number(t.slice(8, 10)) + ' ' + BULAN[Number(t.slice(5, 7)) - 1] + ' ' + t.slice(0, 4) : '',
+    tglPdk: t => t ? Number(t.slice(8, 10)) + ' ' + BULAN[Number(t.slice(5, 7)) - 1].slice(0, 3) + ' ' + t.slice(0, 4) : '',
     waktu: w => w ? F.tgl(w) + ' ' + w.slice(11, 16) : '',
     BULAN, HARI
   };
@@ -35,7 +36,7 @@
   /* ---------- gudang data (diisi oleh sinkronisasi) ---------- */
   const DB = { rev: 0, t: {} };
   let V = {};                                   // catatan offline yang belum terkirim, ditampilkan bersama data asli
-  const TABEL = ['Toko', 'Pengguna', 'Pelanggan', 'Transaksi', 'Item', 'Barang', 'Pembayaran', 'RiwayatStatus', 'Stok', 'Notifikasi', 'Pengaturan'];
+  const TABEL = ['Toko', 'Pengguna', 'Pelanggan', 'Transaksi', 'Item', 'Barang', 'Pembayaran', 'RiwayatStatus', 'Stok', 'Biaya', 'Notifikasi', 'Pengaturan'];
   function kosongkan() { DB.rev = 0; TABEL.forEach(n => { DB.t[n] = new Map(); }); V = {}; C = null; }
   let C = null;
   function terapkan(s) {
@@ -49,7 +50,7 @@
     }));
     if (Object.keys(s.tabel || {}).length) C = null;
     DB.rev = Math.max(DB.rev, s.rev || 0);
-    return baru;
+    return s.penuh ? [] : baru;       // muat ulang penuh: notifikasi lama tidak dimunculkan lagi
   }
   const semua = n => V[n] ? [...DB.t[n].values(), ...V[n].values()] : [...DB.t[n].values()];
   const ambil = (n, id) => DB.t[n].get(id) || (V[n] && V[n].get(id));
@@ -70,10 +71,11 @@
         its.forEach(i => taruh('Item', i)); ['kg', 'hargaJual', 'ttlFee', 'jrg'].forEach(k2 => { t[k2] = its.reduce((a2, i) => a2 + i[k2], 0); }); taruh('Transaksi', t); (d.bayar || []).forEach((b, i) => bayar(b, i, t, p));
       } else if (x.aksi === 'bayar.tambah') {
         const t = d.transaksiId ? ambil('Transaksi', d.transaksiId) : null, p = ambil('Pelanggan', t ? t.pelangganId : d.pelangganId); if (p && (t || !d.transaksiId)) bayar(d, 0, t, p);
-      } else if (x.aksi === 'stok.simpan') taruh('Stok', Object.assign({}, u, { id, tanggal: d.tanggal, jenis: d.jenis, kg: d.kg, barangId: d.barangId, keterangan: (d.keterangan || '') + ' (belum terkirim)' }));
+      } else if (x.aksi === 'biaya.simpan') taruh('Biaya', Object.assign({}, u, { id, tanggal: d.tanggal, kategori: d.kategori, nominal: d.nominal, keterangan: d.keterangan || '' }));
+      else if (x.aksi === 'stok.simpan') taruh('Stok', Object.assign({}, u, { id, tanggal: d.tanggal, jenis: d.jenis, kg: d.kg, barangId: d.barangId, keterangan: (d.keterangan || '') + ' (belum terkirim)' }));
     });
   }
-  const PATUR = { perusahaan: 'ANUGRAH JAYA', alamat: '', telepon: '', rekening: '', modeFee: 'KG', stokMinus: '0' };
+  const PATUR = { perusahaan: 'ANUGRAH JAYA', alamat: '', telepon: '', rekening: '', modeFee: 'KG', stokMinus: '0', wadah: 'Jrg', feeKaryawan: '1', tempoPiutang: '30' };
   const atur = k => (ambil('Pengaturan', k) || {}).nilai ?? PATUR[k];
 
   /* ---------- rumus nota: harus sama dengan hitungNota_ di Kode.gs ---------- */
@@ -155,8 +157,10 @@
     return { lama, total: lama + periode };
   }
 function stokKini(tokoId, bid) { const s = hitung().stok; if (tokoId && bid) return s.get(tokoId + '|' + bid) || 0; let n = 0; s.forEach((v, k) => { if (!tokoId || k.startsWith(tokoId + '|')) n += v; }); return bulat(n); }
+  /** Batas minimum: milik barangnya bila diisi, selain itu batas tokonya. */
+  const batasStok = (t, b) => (b && b.stokMin) || t.stokMin || 0;
   /** Barang yang stoknya di bawah batas, hanya yang pernah tercatat di toko itu. */
-  function stokTipis(t) { return [...hitung().stok].filter(([k, v]) => k.startsWith(t.id + '|') && v <= t.stokMin).map(([k, v]) => ({ barang: ambil('Barang', k.slice(t.id.length + 1)), stok: v })).filter(x => x.barang && x.barang.aktif); }
+  function stokTipis(t) { return [...hitung().stok].filter(([k, v]) => k.startsWith(t.id + '|') && v <= batasStok(t, ambil('Barang', k.slice(t.id.length + 1)))).map(([k, v]) => ({ barang: ambil('Barang', k.slice(t.id.length + 1)), stok: v })).filter(x => x.barang && x.barang.aktif); }
   /**
    * Satu nota menjadi satu baris laporan per barang (tetap 20 kolom). Pembayaran dibagikan berurutan ke tiap barang,
    * sehingga rumus Sisa = Harga Jual - pembayaran benar di setiap baris dan jumlahnya sama dengan nota.
@@ -172,5 +176,5 @@ function stokKini(tokoId, bid) { const s = hitung().stok; if (tokoId && bid) ret
   const banyakBarang = () => semua('Barang').length > 1;
 
   kosongkan();
-  window.AJ = { F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, stokKini, stokTipis, barisNota, banyakBarang, barangId, cocokToko, bulat };
+  window.AJ = { F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, stokKini, stokTipis, batasStok, barisNota, banyakBarang, barangId, cocokToko, bulat };
 })();

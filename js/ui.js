@@ -4,37 +4,20 @@
   const { F, ST } = AJ;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
-  const P = {
-    dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
-    input: '<path d="M12 5v14M5 12h14"/>', data: '<path d="M4 6h16M4 12h16M4 18h10"/>',
-    stok: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
-    bayar: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
-    piutang: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18.5 15c1.7.9 2.7 2.6 3 5"/>',
-    verifikasi: '<path d="M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
-    laporan: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', harian: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
-    bulanan: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', tahunan: '<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
-    atur: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3"/>',
-    rumah: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', transfer: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 10h5l-2-2M14.5 14h-5l2 2"/>',
-    qris: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v6h-6v-2.5"/>', sebagian: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>',
-    masuk: '<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 15v5h16v-5"/>', utang: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>',
-    wa: '<path d="M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-3.8-1z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.7-2-1-1 .9a4.5 4.5 0 01-1.7-1.7l.9-1-1-2z"/>',
-    lonceng: '<path d="M6 16V10.5a6 6 0 0112 0V16l1.5 2h-15z"/><path d="M10 21h4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', tutup: '<path d="M6 6l12 12M18 6L6 18"/>',
-    keluar: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>', kiri: '<path d="M15 5l-7 7 7 7"/>', kanan: '<path d="M9 5l7 7-7 7"/>', cari: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
-    excel: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 20h16"/>', cetak: '<path d="M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z"/>', kunci: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
-    bawah: '<path d="M6 9l6 6 6-6"/>', kurang: '<path d="M5 12h14"/>', matatutup: '<path d="M4 4l16 16M9.9 5.8A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.7M6.5 7.5A16 16 0 002.5 12S6 18.5 12 18.5a9.6 9.6 0 004-.9M10 10.1a2.8 2.8 0 003.9 3.9"/>',
-    mata: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', cek: '<path d="M5 12.5l4.5 4.5L19 7"/>', toko: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/>'
-  };
-  const ikon = n => `<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+  const P = window.IKON;
+  const ikon = n => `<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 
   /* ---------- badge ---------- */
   const WARNA = {
     [ST.CASH]: 'hijau', [ST.TUNGGU]: 'kuning', [ST.MASUK]: 'hijau', [ST.BELUM]: 'merah', [ST.PERIKSA]: 'oranye',
-    [ST.GIRO]: 'kuning', [ST.CAIR]: 'hijau', [ST.TOLAK]: 'merah', LUNAS: 'hijau', SEBAGIAN: 'oranye', 'BELUM BAYAR': 'merah', AKTIF: 'hijau', NONAKTIF: 'abu'
+    [ST.GIRO]: 'kuning', [ST.CAIR]: 'hijau', [ST.TOLAK]: 'merah', LUNAS: 'hijau', SEBAGIAN: 'oranye', 'BELUM BAYAR': 'merah', AKTIF: 'hijau', NONAKTIF: 'abu', AMAN: 'hijau', MENIPIS: 'kuning', HABIS: 'merah'
   };
-  const JUDUL = s => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  /** Sebutan di layar. Nilai yang tersimpan di database tidak berubah. */
+  const SEBUT = { [ST.TUNGGU]: 'Menunggu verifikasi', [ST.MASUK]: 'Terverifikasi', [ST.BELUM]: 'Ditolak', [ST.PERIKSA]: 'Perlu diperiksa', [ST.CASH]: 'Diterima', [ST.GIRO]: 'Belum cair', [ST.CAIR]: 'Sudah cair' };
+  const JUDUL = s => SEBUT[s] || s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const badge = s => `<span class="badge ${WARNA[s] || 'abu'}">${esc(JUDUL(s))}</span>`;
   const statusNota = n => n.sisa <= 0 ? 'LUNAS' : n.sisa < n.hargaJual ? 'SEBAGIAN' : 'BELUM BAYAR';
-  const METODE = { CASH: 'Cash', TRANSFER: 'Transfer', GIRO: 'Cek/Giro', QRIS: 'QRIS' }, metode = b => METODE[b.bank === 'QRIS' ? 'QRIS' : b.metode];
+  const METODE = { CASH: 'Tunai', TRANSFER: 'Transfer', GIRO: 'Cek/Giro', QRIS: 'QRIS' }, metode = b => METODE[b.bank === 'QRIS' ? 'QRIS' : b.metode];
 
   /* ---------- 20 kolom sesuai FORMAT LAPORAN PENJUALAN.xlsx ---------- */
   const KOLOM = [
@@ -47,15 +30,21 @@
   ];
   const fmt = (t, v) => t === 'uang' ? F.rp(v) : t === 'kg' ? F.kg(v) : t === 'num' ? F.num(v) : t === 'tgl' ? F.tgl(v) : v;
   function tabelNota(a, o) {
-    o = o || {};
+    o = o || {}; const KL = Hal.lihatFee() ? KOLOM : KOLOM.slice(3);
     const r = AJ.rekapNota(o.semua || a), mulai = o.mulai ? o.semua.slice(0, o.mulai).reduce((s, n) => s + n.items.length, 0) : 0, brg = AJ.banyakBarang();
     if (!a.length) return kosong(o.kosong || 'Belum ada penjualan pada periode ini.', o.ajak);
-    return `<div class="tabel" data-gulir="nota"><table class="nota"><thead><tr>${KOLOM.map(k => `<th class="${k.t}">${k.k}</th>`).join('')}${brg ? '<th>Barang</th>' : ''}${o.toko ? '<th>Toko</th>' : ''}<th>Kode</th><th>Status</th></tr></thead><tbody>${a.flatMap(AJ.barisNota).map((n, i) =>
-      `<tr data-aksi="nota" data-id="${n.id}" tabindex="0">${KOLOM.map(k => {
+    return `<div class="tabel" data-gulir="nota"><table class="nota"><thead><tr>${KL.map(k => `<th class="${k.t}">${k.k}</th>`).join('')}${brg ? '<th>Barang</th>' : ''}${o.toko ? '<th>Toko</th>' : ''}<th>Kode</th><th>Status</th></tr></thead><tbody>${a.flatMap(AJ.barisNota).map((n, i) =>
+      `<tr data-aksi="nota" data-id="${n.id}" tabindex="0">${KL.map(k => {
         const v = k.v(n, i + mulai), kc = k.kecil && k.kecil(n);
         return `<td class="${k.t}${k.k === 'Total Sisa' && v > 0 ? ' utang' : ''}">${esc(fmt(k.t, v))}${kc ? `<small title="Belum dihitung sebagai pembayaran">menunggu ${F.rp(kc)}</small>` : ''}</td>`;
       }).join('')}${brg ? `<td>${esc(n.namaBarang)}</td>` : ''}${o.toko ? `<td>${esc(namaToko(n.tokoId))}</td>` : ''}<td>${esc(n.kode)}</td><td>${badge(statusNota(n))}</td></tr>`).join('')}</tbody>
-      <tfoot><tr>${KOLOM.map((k, i) => `<td class="${k.t}">${k.jum ? fmt(k.t, r[k.jum]) : i === 6 ? 'TOTAL' : ''}</td>`).join('')}${brg ? '<td></td>' : ''}${o.toko ? '<td></td>' : ''}<td></td><td></td></tr></tfoot></table></div>`;
+      <tfoot><tr>${KL.map((k, i) => `<td class="${k.t}">${k.jum ? fmt(k.t, r[k.jum]) : k.k === 'Nama' ? 'TOTAL' : ''}</td>`).join('')}${brg ? '<td></td>' : ''}${o.toko ? '<td></td>' : ''}<td></td><td></td></tr></tfoot></table></div>`;
+  }
+  /** Daftar nota per hari: nama, jumlah, dan status terbaca sekilas. Dipakai di HP dan Beranda. */
+  function daftarNota(a, o) {
+    o = o || {}; if (!a.length) return kosong(o.kosong || 'Belum ada penjualan pada periode ini.', o.ajak);
+    const hari = new Map(); a.slice().reverse().forEach(n => (hari.get(n.tanggal) || hari.set(n.tanggal, []).get(n.tanggal)).push(n)); const t = AJ.kini(), kmr = AJ.geser(t, -1);
+    return `<div class="dnota">${[...hari].map(([h, b]) => `${o.polos ? '' : `<h3><span>${h === t ? 'Hari ini' : h === kmr ? 'Kemarin' : F.hari(h) + ', ' + F.tglPjg(h)}</span><b>${F.rp(b.reduce((s, n) => s + n.hargaJual, 0))}</b></h3>`}${b.map(n => `<button type="button" data-aksi="nota" data-id="${n.id}"><i class="${n.sisa <= 0 ? 'lunas' : n.sisa < n.hargaJual ? 'sebagian' : 'belum'}">${esc((n.nama || '?').replace(/^(ibu|bu|pak|bapak|toko|cv|ud|warung|pt)\.?\s+/i, '').charAt(0).toUpperCase())}</i><span><b>${esc(n.nama)}</b><small>${esc(n.kode)}, ${F.num(n.kg)} Kg${o.toko ? ', ' + esc(namaToko(n.tokoId)) : ''}</small></span><span class="kn"><b>${F.rp(n.hargaJual)}</b><small class="${n.sisa > 0 ? 'min' : 'plus'}">${n.sisa <= 0 ? 'Lunas' : n.tunggu >= n.sisa ? 'Menunggu dicek' : 'Utang ' + F.rp(n.sisa)}</small></span></button>`).join('')}`).join('')}</div>`;
   }
   const namaToko = id => (AJ.ambil('Toko', id) || {}).nama || '-';
   const kosong = (t, ajak) => `<div class="kosong"><p>${esc(t)}</p>${ajak || ''}</div>`;
@@ -87,6 +76,7 @@
     });
   }
   function toast(t, jenis, aksi) {
+    if (matchMedia('(max-width:767px)').matches) $('#toast').innerHTML = '';      // HP: satu pesan saja supaya layar tidak tertutup
     const e = document.createElement('div'); e.className = 'roti ' + (jenis || 'ok'); e.textContent = t;
     if (aksi) { e.classList.add('klik'); e.onclick = () => { e.remove(); aksi(); }; }
     $('#toast').append(e); setTimeout(() => e.classList.add('pergi'), jenis === 'gagal' || aksi ? 6500 : 3200); setTimeout(() => e.remove(), jenis === 'gagal' || aksi ? 6900 : 3600);
@@ -111,7 +101,7 @@
     const p = Math.max(0, el.value.length - ekor); try { el.setSelectionRange(p, p); } catch (x) { /* tipe isian tanpa seleksi */ }
   }, true);
   /** Isian tanggal: nilai disimpan tersembunyi, tombolnya membuka kalender aplikasi. */
-  const tgl = (nilai, o) => `<span class="isitgl"><input type="hidden" ${o.nama ? `name="${o.nama}"` : ''} ${o.id ? `id="${o.id}"` : ''} ${o.k ? `data-k="${o.k}"` : ''} data-maks="${o.maks || ''}" value="${esc(nilai || '')}"><button type="button" ${o.id ? `id="${o.id}-b"` : ''} data-aksi="kalender" aria-haspopup="dialog" aria-expanded="false" ${o.aria ? `aria-label="${o.aria}"` : ''}>${ikon('harian')}<span>${nilai ? F.tglPjg(nilai) : 'Pilih tanggal'}</span></button></span>`;
+  const tgl = (nilai, o) => `<span class="isitgl"><input type="hidden" ${o.nama ? `name="${o.nama}"` : ''} ${o.id ? `id="${o.id}"` : ''} ${o.k ? `data-k="${o.k}"` : ''} data-maks="${o.maks || ''}" value="${esc(nilai || '')}"><button type="button" ${o.id ? `id="${o.id}-b"` : ''} data-aksi="kalender" aria-haspopup="dialog" aria-expanded="false" ${o.aria ? `aria-label="${o.aria}"` : ''}>${ikon('harian')}<span>${!nilai ? 'Pilih tanggal' : o.k ? F.tglPdk(nilai) : F.tglPjg(nilai)}</span></button></span>`;
   const unggah = (ada, atr) => `<label class="unggah">${ikon('masuk')}<span><b>${ada ? 'Ganti foto bukti transfer' : 'Tambah foto bukti transfer'}</b><small>Foto struk atau tangkapan layar</small></span><input type="file" ${atr} accept="image/*"></label>`;
   const isian = (label, nama, o) => {
     o = o || {};
@@ -137,12 +127,12 @@
   function sumbu(maks) { if (maks <= 0) return [0, 1]; const p = Math.pow(10, Math.floor(Math.log10(maks))), l = [1, 2, 2.5, 5, 10].find(x => x * p >= maks / 4 * 1) * p; const s = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map(x => x * p).find(x => maks / x <= 4.01) || l; const a = []; for (let v = 0; v < maks + s * 0.999; v += s) a.push(v); return a; }
   /** o: {label[], judul[], seri:[{nama,warna,nilai[]}], bentuk:'batang'|'garis', fmt, fmtPenuh} */
   function grafik(o) {
-    const L = 640, T = 230, ki = 62, ka = 8, at = 10, bw = 26, n = o.label.length, dalam = L - ki - ka, tinggi = T - at - bw;
+    const hp = innerWidth < 620, L = hp ? 350 : 640, T = hp ? 210 : 230, ki = hp ? 52 : 62, ka = 8, at = 10, bw = 26, n = o.label.length, dalam = L - ki - ka, tinggi = T - at - bw;
     const semua = o.seri.flatMap(s => s.nilai);
     if (!semua.some(v => v)) return kosong('Belum ada data untuk grafik ini.');
     const min0 = Math.min(0, ...semua), tik = sumbu(Math.max(...semua, 1)), maks = tik[tik.length - 1], y = v => at + tinggi - (v - min0) / (maks - min0) * tinggi, w = dalam / n;
     let g = tik.map(v => `<line x1="${ki}" x2="${L - ka}" y1="${y(v)}" y2="${y(v)}" class="${v ? 'kisi' : 'dasar'}"/><text x="${ki - 8}" y="${y(v) + 4}" text-anchor="end">${o.fmt(v)}</text>`).join('');
-    const tiap = Math.ceil(n / 12);
+    const tiap = Math.ceil(n / (hp ? 8 : 12));
     g += o.label.map((l, i) => i % tiap ? '' : `<text x="${ki + w * (i + 0.5)}" y="${T - 8}" text-anchor="middle">${esc(l)}</text>`).join('');
     if (o.bentuk === 'garis') o.seri.forEach(s => {
       const pt = s.nilai.map((v, i) => v === null ? null : [ki + w * (i + 0.5), y(v)]).filter(Boolean); if (!pt.length) return;
@@ -162,5 +152,5 @@
     const r = tip.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, e.clientX - r.width / 2)) + 'px'; tip.style.top = Math.max(8, e.clientY - r.height - 14) + 'px';
   });
 
-  window.UI = { esc, $, $$, ikon, badge, statusNota, METODE, metode, KOLOM, fmt, tabelNota, namaToko, kosong, tabel, kartu, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, tgl, unggah, kecilkan, grafik, JUDUL };
+  window.UI = { esc, $, $$, ikon, badge, statusNota, METODE, metode, KOLOM, fmt, tabelNota, daftarNota, namaToko, kosong, tabel, kartu, halaman, pager, dialog, tutup, yakin, toast, sibuk, keAngka, isiUang, isiNum, isian, tgl, unggah, kecilkan, grafik, JUDUL };
 })();

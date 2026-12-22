@@ -6,7 +6,8 @@
   const skrip = u => muat[u] || (muat[u] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete muat[u]; no(new Error('Komponen ekspor gagal dimuat. Periksa koneksi.')); }; document.head.append(s); }));
   let logo;
   const ambilLogo = async () => logo || (logo = await fetch('img/logo.png').then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); })));
-  const namaBerkas = l => ('Laporan Penjualan AJ ' + l.toko + ' ' + l.periode).replace(/[^\w .-]+/g, '-').replace(/\s+/g, ' ');
+  const tanpaFee = i => i < 3 && !Hal.lihatFee();       // Md, Fee, TTL Fee dikosongkan bila akun ini tidak berhak melihatnya
+  const namaBerkas = l => ((l.kolom ? l.judul + ' AJ ' : 'Laporan Penjualan AJ ') + l.toko + ' ' + l.periode).replace(/[^\w .-]+/g, '-').replace(/\s+/g, ' ');
   function unduh(blob, nama) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
   const LEBAR = [12, 12, 14, 10, 13, 6, 22, 12, 9, 9, 12, 13, 12, 16, 15, 15, 15, 18, 19, 16];
   const NF = { uang: '"Rp"#,##0;[Red]-"Rp"#,##0', kg: '#,##0.00', num: '#,##0.###', tgl: 'dd/mm/yyyy' };
@@ -34,13 +35,13 @@
         const rumus = { 2: n.modeFee === 'KG' ? `M${r}-A${r}` : `N${r}-A${r}`, 3: n.modeFee === 'NOTA' ? `B${r}` : `ROUND(B${r}*K${r},0)`, 11: `ROUND(I${r}*J${r},3)`, 12: `H${r}-K${r}`, 14: `ROUND(K${r}*M${r},0)`, 18: `N${r}-O${r}-P${r}-Q${r}`, 20: `R${r}+S${r}` };
         KOLOM.forEach((k, j) => {
           const c = row.getCell(j + 1), v = k.v(n, i);
-          c.value = rumus[j + 1] ? { formula: rumus[j + 1], result: v } : k.t === 'tgl' ? new Date(v + 'T00:00:00Z') : v;
+          c.value = tanpaFee(j) ? null : rumus[j + 1] ? { formula: rumus[j + 1], result: v } : k.t === 'tgl' ? new Date(v + 'T00:00:00Z') : v;
           c.font = font; c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t];
           c.alignment = { horizontal: k.t === 'nama' ? 'left' : ['uang', 'kg', 'num'].includes(k.t) ? 'right' : 'center' };
         });
       });
       const a = baris.length + 3, t = ws.getRow(a + 1), rk = AJ.rekapNota(b.nota);
-      KOLOM.forEach((k, j) => { const c = t.getCell(j + 1), h = ws.getColumn(j + 1).letter; if (k.jum) c.value = b.nota.length ? { formula: `SUM(${h}4:${h}${a})`, result: rk[k.jum] } : 0; else if (j === 6) c.value = 'TOTAL'; c.font = Object.assign({ bold: true }, font); c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t]; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3B0' } }; if (k.jum) c.alignment = { horizontal: 'right' }; });
+      KOLOM.forEach((k, j) => { const c = t.getCell(j + 1), h = ws.getColumn(j + 1).letter; if (tanpaFee(j)) c.value = null; else if (k.jum) c.value = b.nota.length ? { formula: `SUM(${h}4:${h}${a})`, result: rk[k.jum] } : 0; else if (j === 6) c.value = 'TOTAL'; c.font = Object.assign({ bold: true }, font); c.border = kotak; if (NF[k.t]) c.numFmt = NF[k.t]; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3B0' } }; if (k.jum) c.alignment = { horizontal: 'right' }; });
     });
     const wr = wb.addWorksheet('Rekapitulasi'); wr.columns = [{ width: 42 }, { width: 24 }];
     wr.addRow(['REKAPITULASI ' + l.toko.toUpperCase()]).font = { name: 'Poppins', size: 14, bold: true, color: { argb: 'FF00214D' } }; wr.addRow(['Periode: ' + l.periode]).font = font; wr.addRow([]);
@@ -48,6 +49,9 @@
     unduh(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namaBerkas(l) + '.xlsx');
   }
 
+  function kakiPdf(d, L) {
+    const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); d.setFont('helvetica', 'normal').setFontSize(7).setTextColor(120).text('Dicetak ' + new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jayapura', dateStyle: 'medium', timeStyle: 'short' }) + ' WIT', 6, d.internal.pageSize.getHeight() - 4).text('Halaman ' + i + ' dari ' + n, L - 6, d.internal.pageSize.getHeight() - 4, { align: 'right' }); }
+  }
   async function buatPdf(l) {
     await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/jspdf.plugin.autotable.min.js');
     const d = new jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true }), gb = await ambilLogo(), L = 297, navy = [0, 33, 77];
@@ -58,8 +62,8 @@
       const rk = AJ.rekapNota(b.nota);
       d.autoTable({
         startY: 27, margin: { top: 27, left: 6, right: 6, bottom: 11 }, theme: 'grid', showFoot: 'lastPage',
-        head: [KOLOM.map(k => k.k)], body: b.nota.length ? b.nota.flatMap(AJ.barisNota).map((n, x) => KOLOM.map(k => String(ang(k.t, k.v(n, x))) + (k.t === 'nama' && AJ.banyakBarang() ? '\n' + n.namaBarang : ''))) : [[{ content: 'Tidak ada penjualan pada periode ini.', colSpan: 20, styles: { halign: 'center' } }]],
-        foot: [KOLOM.map((k, x) => k.jum ? ang(k.t, rk[k.jum]) : x === 6 ? 'TOTAL' : '')],
+        head: [KOLOM.map(k => k.k)], body: b.nota.length ? b.nota.flatMap(AJ.barisNota).map((n, x) => KOLOM.map((k, y) => String(tanpaFee(y) ? '' : ang(k.t, k.v(n, x))) + (k.t === 'nama' && AJ.banyakBarang() ? '\n' + n.namaBarang : ''))) : [[{ content: 'Tidak ada penjualan pada periode ini.', colSpan: 20, styles: { halign: 'center' } }]],
+        foot: [KOLOM.map((k, x) => tanpaFee(x) ? '' : k.jum ? ang(k.t, rk[k.jum]) : x === 6 ? 'TOTAL' : '')],
         styles: { fontSize: 6.4, cellPadding: { top: 1.1, bottom: 1.1, left: 0.8, right: 0.8 }, lineColor: [190, 190, 190], lineWidth: 0.1, textColor: 30, overflow: 'linebreak' },
         headStyles: { fillColor: [255, 229, 138], textColor: 30, halign: 'center', valign: 'middle' }, footStyles: { fillColor: [255, 243, 176], textColor: 30 },
         columnStyles: Object.fromEntries(KOLOM.map((k, x) => [x, { halign: ['uang', 'kg', 'num'].includes(k.t) ? 'right' : k.t === 'nama' ? 'left' : 'center', cellWidth: [11, 11, 15, 11, 15, 6.5, 'auto', 13.5, 9, 9, 12, 13.5, 11.5, 17, 16, 16, 16, 16.5, 16.5, 16.500][x] }])),
@@ -69,19 +73,43 @@
     });
     let y = d.lastAutoTable.finalY + 8; if (y + l.rekap.length * 5 > 195) { d.addPage(); y = 27; kepala(l.toko); }
     d.autoTable({ startY: y, margin: { left: 6 }, tableWidth: 105, theme: 'grid', head: [[{ content: 'Rekapitulasi (nilai dalam Rupiah, berat dalam Kg)', colSpan: 2 }]], body: l.rekap.map(x => [x[0], String(ang(x[2], x[1]))]), styles: { fontSize: 7.5, cellPadding: 1.1, textColor: 30, lineColor: [190, 190, 190], lineWidth: 0.1 }, headStyles: { fillColor: [255, 229, 138], textColor: 30 }, columnStyles: { 1: { halign: 'right' } } });
-    const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); d.setFont('helvetica', 'normal').setFontSize(7).setTextColor(120).text('Dicetak ' + new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jayapura', dateStyle: 'medium', timeStyle: 'short' }) + ' WIT', 6, 206).text('Halaman ' + i + ' dari ' + n, L - 6, 206, { align: 'right' }); }
+    kakiPdf(d, L);
     return d;
   }
   async function pdf(l) { unduh((await buatPdf(l)).output('blob'), namaBerkas(l) + '.pdf'); }
-  async function cetak(l) {
-    const u = URL.createObjectURL((await buatPdf(l)).output('blob'));
+  /* ---------- laporan bentuk tabel (per barang, piutang, keuangan, dan lainnya) ---------- */
+  const ANGKA = new Set(['uang', 'kg', 'num']);
+  /** l: {judul, toko, periode, kolom:[[judul,jenis]], baris:[[nilai]], kaki:[nilai]|null} */
+  async function tabelExcel(l) {
+    await skrip('js/vendor/exceljs.min.js');
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(l.judul.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: l.kolom.length > 5 ? 'landscape' : 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '4:4' } }), font = { name: 'Poppins', size: 11 }, g = { style: 'thin', color: { argb: 'FFB8C0CC' } }, kotak = { top: g, left: g, bottom: g, right: g };
+    ws.columns = l.kolom.map((k, i) => ({ width: k[1] === 'uang' ? 18 : ANGKA.has(k[1]) || k[1] === 'tgl' ? 14 : Math.min(44, Math.max(k[0].length + 4, 14, ...l.baris.slice(0, 400).map(b => String(b[i] ?? '').length + 3))) }));
+    ws.getRow(1).height = 62; ws.addImage(wb.addImage({ base64: await ambilLogo(), extension: 'png' }), { tl: { col: 0.1, row: 0.06 }, ext: { width: 124, height: 78 } });
+    ws.getCell('A2').value = l.judul.toUpperCase() + ' - ' + AJ.atur('perusahaan'); ws.getCell('A2').font = { name: 'Poppins', size: 14, bold: true, color: { argb: 'FF102C50' } }; ws.getCell('A3').value = l.toko + '  |  ' + l.periode; ws.getCell('A3').font = font;
+    const isi = (r, a, tebal, latar) => a.forEach((v, i) => { const c = ws.getRow(r).getCell(i + 1), t = l.kolom[i][1]; c.value = t === 'tgl' && /^\d{4}-/.test(v) ? new Date(v + 'T00:00:00Z') : v; c.font = Object.assign({ bold: !!tebal }, font); c.border = kotak; if (r > 4 && NF[t]) c.numFmt = NF[t]; c.alignment = { horizontal: ANGKA.has(t) ? 'right' : 'left', vertical: 'middle' }; if (latar) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: latar } }; });
+    isi(4, l.kolom.map(k => k[0]), 1, 'FFFBEFC9'); l.baris.forEach((b, i) => isi(i + 5, b)); const akhir = l.baris.length + 4;
+    if (l.kaki) { isi(akhir + 1, l.kaki, 1, 'FFFBEFC9'); l.kaki.forEach((v, i) => { if (i && v !== '') { const h = ws.getColumn(i + 1).letter; ws.getRow(akhir + 1).getCell(i + 1).value = { formula: `SUM(${h}5:${h}${akhir})`, result: v }; } }); }
+    unduh(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namaBerkas(l) + '.xlsx');
+  }
+  async function tabelPdf(l) {
+    await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/jspdf.plugin.autotable.min.js');
+    const lebar = l.kolom.length > 5, d = new jspdf.jsPDF({ orientation: lebar ? 'landscape' : 'portrait', unit: 'mm', format: 'a4', compress: true }), L = lebar ? 297 : 210, gb = await ambilLogo(), nilai = (k, v) => v === '' || v == null ? '' : UI.fmt(k[1], v), rata = { fontSize: 9, cellPadding: 1.7, textColor: 30, lineColor: [205, 212, 222], lineWidth: 0.1 };
+    d.autoTable({ startY: 29, margin: { top: 29, left: 10, right: 10, bottom: 12 }, theme: 'grid', showFoot: 'lastPage', head: [l.kolom.map(k => k[0])], body: l.baris.length ? l.baris.map(b => b.map((v, i) => String(nilai(l.kolom[i], v)))) : [[{ content: 'Tidak ada data pada periode ini.', colSpan: l.kolom.length }]], foot: l.kaki ? [l.kaki.map((v, i) => i ? String(nilai(l.kolom[i], v)) : v)] : [],
+      styles: rata, headStyles: { fillColor: [16, 44, 80], textColor: 255 }, footStyles: { fillColor: [251, 239, 201], textColor: 30 }, columnStyles: Object.fromEntries(l.kolom.map((k, i) => [i, { halign: ANGKA.has(k[1]) ? 'right' : 'left' }])), didParseCell: c => { if (c.section !== 'body' && l.kolom[c.column.index] && ANGKA.has(l.kolom[c.column.index][1])) c.cell.styles.halign = 'right'; },
+      didDrawPage: () => { d.addImage(gb, 'PNG', 10, 6, 28.5, 18, 'logo', 'FAST'); d.setTextColor(16, 44, 80).setFont('helvetica', 'bold').setFontSize(13).text(l.judul.toUpperCase(), 43, 13); d.setTextColor(60).setFont('helvetica', 'normal').setFontSize(9.5).text(AJ.atur('perusahaan') + ', ' + l.toko + '   |   ' + l.periode, 43, 19); } });
+    kakiPdf(d, L); return d;
+  }
+  const unduhPdf = async l => unduh((await tabelPdf(l)).output('blob'), namaBerkas(l) + '.pdf');
+  const cetak = async l => bukaCetak(await buatPdf(l)), cetakTabel = async l => bukaCetak(await tabelPdf(l));
+  function bukaCetak(dok) {
+    const u = URL.createObjectURL(dok.output('blob'));
     if (matchMedia('(pointer:coarse)').matches) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.click(); return; }
     const f = UI.$('#cetak') || Object.assign(document.createElement('iframe'), { id: 'cetak' }); f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(u); } }; document.body.append(f); f.src = u;
   }
   /* ---------- nota untuk pembeli: tanpa modal dan fee ---------- */
   function barisNota(n) {
     const t = AJ.ambil('Toko', n.tokoId) || {}, b = [['Tunai', n.cash], ['Transfer/QRIS', n.trf], ['Transfer/QRIS (sedang dicek)', n.trfTunggu], ['Cek/Giro', n.giro], ['Cek/Giro (belum cair)', n.giroTunggu]].filter(x => x[1]);
-    return { t, kode: n.kode === 'Belum terkirim' ? 'menyusul' : n.kode, tgl: F.hari(n.tanggal) + ', ' + F.tgl(n.tanggal), items: n.items.map(i => ({ nama: AJ.banyakBarang() ? i.namaBarang : 'Barang', rinci: (i.langsung ? '' : `${F.num(i.jrg)} Jrg x ${F.num(i.isi)} = `) + `${F.num(i.kg)} Kg x ${F.rp(i.harga)}`, jumlah: F.rp(i.hargaJual) })), b };
+    return { t, kode: n.kode === 'Belum terkirim' ? 'menyusul' : n.kode, tgl: F.hari(n.tanggal) + ', ' + F.tgl(n.tanggal), items: n.items.map(i => ({ nama: AJ.banyakBarang() ? i.namaBarang : 'Barang', rinci: (i.langsung ? '' : `${F.num(i.jrg)} ${AJ.atur('wadah')} x ${F.num(i.isi)} Kg = `) + `${F.num(i.kg)} Kg x ${F.rp(i.harga)}`, jumlah: F.rp(i.hargaJual) })), b };
   }
   function cetakNota(n) {
     const x = barisNota(n), e = UI.esc, br = (l, v, k) => `<div class="${k || ''}"><span>${l}</span><b>${v}</b></div>`;
@@ -98,5 +126,5 @@
     let h = String((AJ.ambil('Pelanggan', n.pelangganId) || {}).telepon || '').replace(/\D/g, ''); if (h.startsWith('0')) h = '62' + h.slice(1); else if (h.startsWith('8')) h = '62' + h;
     window.open('https://wa.me/' + h + '?text=' + encodeURIComponent(teksNota(n)), '_blank', 'noopener');
   }
-  window.Ekspor = { excel, pdf, cetak, cetakNota, waNota };
+  window.Ekspor = { excel, pdf, cetak, tabelExcel, tabelPdf: unduhPdf, cetakTabel, cetakNota, waNota };
 })();
