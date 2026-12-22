@@ -10,9 +10,9 @@
   /* ---------- draf ---------- */
   /** Harga dan MD diambil dari harga tetap. Bila belum diatur, dari penjualan terakhir barang itu di cabang ini. */
   function itemBaru(barangId, tokoId) {
-    const b = AJ.ambil('Barang', barangId) || {}; let k = null;
+    const b = AJ.ambil('Barang', barangId) || {}, hp = AJ.hargaPakai(tokoId, barangId); let k = null;
     AJ.hitung().nota.forEach(n => { if (n.tokoId === tokoId && (!k || n.dibuat > k.w)) { const i = n.items.find(x => x.barangId === barangId && !x.langsung) || n.items.find(x => x.barangId === barangId); if (i) k = { i, w: n.dibuat }; } });
-    const d = k ? k.i : {}; return { barangId, jrg: 0, isi: (d.langsung ? 0 : d.isi) || b.isi || 0, harga: b.harga || d.harga || 0, md: b.md || d.md || 0 };
+    const d = k ? k.i : {}; return { barangId, jrg: 0, isi: (d.langsung ? 0 : d.isi) || b.isi || 0, harga: hp.harga || d.harga || 0, md: hp.md || d.md || 0 };
   }
   function drafBaru() { const tokoId = H.unit(), a = barangAktif(); return { cid: H.cid(), tokoId, tanggal: AJ.kini(), nama: '', items: a.length ? [itemBaru(a[0].id, tokoId)] : [], cash: 0, trf: 0, trfRef: '', bukti: '', giro: 0, giroNo: '', catatan: '' }; }
   const drafUbah = n => Object.assign(drafBaru(), { ubah: n.id, kode: n.kode, rev: n.rev, modeFee: n.modeFee, tokoId: n.tokoId, tanggal: n.tanggal, nama: n.nama, catatan: n.catatan, cash: n.cash, trf: n.trf, giro: n.giro, dulu: n.items.map(i => [i.barangId, i.kg]), items: n.items.map(i => ({ barangId: i.barangId, jrg: i.jrg, isi: i.isi, harga: i.harga, md: i.md })) });
@@ -30,8 +30,8 @@
   /** [nama isian, pesan] untuk kesalahan pertama, atau null bila siap disimpan. */
   function salah(h) {
     const d = S.draf; if (!d.nama.trim()) return ['nama', 'Pilih atau tulis nama pelanggan.'];
-    if (!h.items.length) return ['', 'Belum ada barang yang dijual. Hubungi Administrator Unit.'];
-    for (let i = 0; i < h.items.length; i++) { const x = h.items[i]; if (!x.harga) return ['harga-' + i, 'Isi harga per Kg.']; if (!x.isi) return ['isi-' + i, 'Isi berat per ' + sebutWadah() + '.']; if (!x.jrg) return ['jrg-' + i, 'Isi jumlah ' + sebutWadah() + '.']; if (x.akhir < 0 && !minus()) return ['jrg-' + i, `Stok kurang ${F.num(-x.akhir)} Kg. Tersedia ${F.num(Math.max(0, x.stok))} Kg.`]; }
+    if (!h.items.length) return ['', 'Belum ada barang yang dijual. Hubungi Administrator Pusat.'];
+    for (let i = 0; i < h.items.length; i++) { const x = h.items[i]; if (H.lihatFee() && !x.md) return ['md-' + i, 'Isi MD, modal per Kg. Tanpa MD, Fee menjadi salah.']; if (!x.harga) return ['harga-' + i, 'Isi harga per Kg.']; if (!x.isi) return ['isi-' + i, 'Isi berat per ' + sebutWadah() + '.']; if (!x.jrg) return ['jrg-' + i, 'Isi jumlah ' + sebutWadah() + '.']; if (x.akhir < 0 && !minus()) return ['jrg-' + i, `Stok kurang ${F.num(-x.akhir)} Kg. Tersedia ${F.num(Math.max(0, x.stok))} Kg.`]; }
     return null;
   }
 
@@ -53,16 +53,17 @@
     const seringan = [...new Set(AJ.hitung().nota.filter(n => n.tokoId === S.draf.tokoId).slice(-80).reverse().flatMap(n => n.items.filter(y => y.barangId === x.barangId && !y.langsung).map(y => y.isi)).concat([5, 18, 20].map(k => +AJ.atur('isi' + k)).filter(Boolean)))].slice(0, 4);
     return `<div class="muatan">${banyak ? `<header><label class="isian"><span>Barang ${S.draf.items.length > 1 ? i + 1 : ''}</span><select name="brg-${i}">${AJ.semua('Barang').filter(b => b.aktif || b.id === x.barangId).map(b => `<option value="${b.id}" ${b.id === x.barangId ? 'selected' : ''}>${esc(b.nama)} (stok ${F.num(AJ.stokKini(S.draf.tokoId, b.id))} Kg)</option>`).join('')}</select></label>${S.draf.items.length > 1 ? `<button type="button" class="kotakik" data-aksi="k-buang" data-n="${i}" aria-label="Hapus barang ${i + 1}">${ikon('tutup')}</button>` : ''}</header>` : ''}
       <div class="dua">${H.lihatFee() ? isian('MD per Kg', 'md-' + i, { angka: 'uang', awal: 'Rp', nilai: UI.isiUang(x.md), contoh: '0' }) : ''}${isian('Harga per Kg', 'harga-' + i, { angka: 'uang', awal: 'Rp', nilai: UI.isiUang(x.harga), contoh: '0' })}</div>
-      ${H.sa() ? `<div data-tetap="${i}">${tetap(x, i)}</div>` : ''}
+      ${H.admin() ? `<div data-tetap="${i}">${tetap(x, i)}</div>` : ''}
       <div class="duajrg">${isian(`Isi per ${sebutWadah()} (Kg)`, 'isi-' + i, { angka: 'num', nilai: UI.isiNum(x.isi), contoh: '0' })}<div class="tambahkurang"><button type="button" data-aksi="k-jrg" data-id="${i}" data-n="-1" aria-label="Kurangi satu ${sebutWadah()}">${ikon('kurang')}</button>${isian(`Jumlah ${sebutWadah()}`, 'jrg-' + i, { angka: 'num', nilai: UI.isiNum(x.jrg), contoh: '0' })}<button type="button" data-aksi="k-jrg" data-id="${i}" data-n="1" aria-label="Tambah satu ${sebutWadah()}">${ikon('input')}</button></div></div>
       ${seringan.length > 1 ? `<div class="seringan" role="group" aria-label="Isi yang sering dipakai">${seringan.map(v => `<button type="button" data-aksi="k-isi" data-id="${i}" data-n="${v}" aria-pressed="${v === x.isi}">${F.num(v)} Kg</button>`).join('')}</div>` : ''}</div>`;
   }
-  /** Administrator boleh menjadikan harga yang baru diketik sebagai harga tetap semua cabang. */
-  function tetap(x, i) { const b = AJ.ambil('Barang', x.barangId); return b && x.harga && x.md && (b.harga !== x.harga || b.md !== x.md) && !S.draf.ubah ? `<button type="button" class="tautan" data-aksi="k-tetap" data-n="${i}">Pakai harga dan MD ini untuk seterusnya</button>` : ''; }
+  /** Harga yang baru diketik boleh dijadikan harga tetap: di Toko Pusat menjadi harga Pusat, di cabang hanya untuk cabang itu. */
+  const kePusat = () => S.draf.tokoId === H.pusatId();
+  function tetap(x, i) { const h = AJ.hargaPakai(S.draf.tokoId, x.barangId), fee = H.lihatFee(); return AJ.ambil('Barang', x.barangId) && x.harga && (x.md || !fee) && (h.harga !== x.harga || (fee && h.md !== x.md)) && !S.draf.ubah && (H.sa() || !kePusat()) ? `<button type="button" class="tautan" data-aksi="k-tetap" data-n="${i}">Pakai harga ${fee ? 'dan MD ' : ''}ini untuk seterusnya</button>` : ''; }
   const uang = (l, k) => `<div class="bayarbaris"><div>${isian(l, k, { angka: 'uang', awal: 'Rp', nilai: UI.isiUang(S.draf[k]), contoh: '0' })}</div><button type="button" class="btn kecil" data-aksi="k-lunas" data-n="${k}" aria-label="Isi sisa tagihan ke ${l}">Lunas</button></div>`;
   function bayar(d) {
     if (d.ubah) return angka([['Cash', F.rp(d.cash)], ['Transfer', F.rp(d.trf)], ['Cek/Giro', F.rp(d.giro)]]) + '<p class="redup">Pembayaran yang sudah tercatat tidak berubah saat nota diubah.</p>';
-    return uang('Cash', 'cash') + uang('Transfer', 'trf') + `<div data-buka="trf" ${d.trf ? '' : 'hidden'}><p class="redup">Dikonfirmasi oleh Unit, tidak perlu ditunggu.</p><details ${d.trfRef || d.bukti ? 'open' : ''}><summary>Tambah referensi atau foto bukti</summary>${isian('Nomor referensi', 'trfRef', { nilai: d.trfRef, maks: 60 })}<label class="unggah ${d.bukti ? 'ada' : ''}">${d.bukti ? `<img src="${d.bukti}" alt="">` : ikon('masuk')}<span><b>${d.bukti ? 'Foto sudah ada' : 'Foto bukti transfer'}</b><small>${d.bukti ? 'Ketuk untuk mengganti' : 'Struk atau tangkapan layar'}</small></span><input type="file" id="k-bukti" accept="image/*"></label></details></div>` +
+    return uang('Cash', 'cash') + uang('Transfer', 'trf') + `<div data-buka="trf" ${d.trf ? '' : 'hidden'}><p class="redup">${kePusat() ? 'Langsung tercatat diterima.' : 'Dikonfirmasi oleh Pusat, tidak perlu ditunggu.'}</p><details ${d.trfRef || d.bukti ? 'open' : ''}><summary>Tambah referensi atau foto bukti</summary>${isian('Nomor referensi', 'trfRef', { nilai: d.trfRef, maks: 60 })}<label class="unggah ${d.bukti ? 'ada' : ''}">${d.bukti ? `<img src="${d.bukti}" alt="">` : ikon('masuk')}<span><b>${d.bukti ? 'Foto sudah ada' : 'Foto bukti transfer'}</b><small>${d.bukti ? 'Ketuk untuk mengganti' : 'Struk atau tangkapan layar'}</small></span><input type="file" id="k-bukti" accept="image/*"></label></details></div>` +
       uang('Cek/Giro', 'giro') + `<div data-buka="giro" ${d.giro ? '' : 'hidden'}><details ${d.giroNo ? 'open' : ''}><summary>Tambah nomor cek/giro</summary>${isian('Nomor cek/giro', 'giroNo', { nilai: d.giroNo, maks: 60 })}</details></div>`;
   }
   function halaman() {
@@ -77,7 +78,7 @@
       <section class="bagian"><details ${d.catatan ? 'open' : ''}><summary>Tambah catatan</summary>${isian('Catatan', 'catatan', { nilai: d.catatan, maks: 300 })}</details></section>
       <footer class="aksibawah"><span id="k-bawah">${bawah(h)}</span><button class="btn merah"><span>${d.ubah ? 'Simpan perubahan' : 'Simpan'}</span></button></footer></div></form>`;
   }
-  const selesai = d => { const s = d.selesai; return `<div class="beres"><i>${ikon('cek')}</i><h1>${d.ubah ? 'Perubahan tersimpan' : 'Stok keluar tercatat'}</h1>${kilo(s.kg, 'raksasa')}<p>${esc(d.nama.trim())}, ${s.antre ? 'nomor nota menyusul' : 'nota ' + esc(s.kode)}</p>${angka([['Total harga jual', F.rp(s.jual)], ['Dibayar', F.rp(s.bayar)], ['Total sisa', F.rp(s.total), s.total > 0 ? 'min' : '']])}${s.antre ? `<p class="kabar oranye">${ikon('jam')}<span>Tersimpan di perangkat ini. Terkirim sendiri saat internet kembali.</span></p>` : s.trf ? `<p class="redup">Transfer ${F.rp(s.trf)} sudah masuk daftar konfirmasi Unit.</p>` : ''}<div class="tumpuk">${btn('k-lagi', 'Transaksi baru', { i: 'input', k: 'merah lebar' })}<div class="dua">${btn('nota-cetak', 'Cetak nota', { id: s.id, i: 'cetak' })}${btn('nota-unduh', 'Unduh nota', { id: s.id, i: 'excel' })}</div>${btn('nota-wa', 'Kirim WhatsApp', { id: s.id, i: 'wa', k: 'lebar' })}${btn('nota', 'Lihat nota', { id: s.id, k: 'lebar' })}</div></div>`; };
+  const selesai = d => { const s = d.selesai; return `<div class="beres"><i>${ikon('cek')}</i><h1>${d.ubah ? 'Perubahan tersimpan' : 'Stok keluar tercatat'}</h1>${kilo(s.kg, 'raksasa')}<p>${esc(d.nama.trim())}, ${s.antre ? 'nomor nota menyusul' : 'nota ' + esc(s.kode)}</p>${angka([['Total harga jual', F.rp(s.jual)], ['Dibayar', F.rp(s.bayar)], ['Total sisa', F.rp(s.total), s.total > 0 ? 'min' : '']])}${s.antre ? `<p class="kabar oranye">${ikon('jam')}<span>Tersimpan di perangkat ini. Terkirim sendiri saat internet kembali.</span></p>` : s.trf ? `<p class="redup">Transfer ${F.rp(s.trf)} ${kePusat() ? 'langsung tercatat diterima' : 'sudah masuk daftar konfirmasi Pusat'}.</p>` : ''}<div class="tumpuk">${btn('k-lagi', 'Transaksi baru', { i: 'input', k: 'merah lebar' })}<div class="dua">${btn('nota-cetak', 'Cetak nota', { id: s.id, i: 'cetak' })}${btn('nota-unduh', 'Unduh nota', { id: s.id, i: 'excel' })}</div>${btn('nota-wa', 'Kirim WhatsApp', { id: s.id, i: 'wa', k: 'lebar' })}${btn('nota', 'Lihat nota', { id: s.id, k: 'lebar' })}</div></div>`; };
 
   /* ---------- pembaruan langsung ---------- */
   const isi = (s, v) => { const e = $(s); if (e) e.innerHTML = v; };
@@ -120,7 +121,10 @@
     'k-lunas'(el) { const d = S.draf, k = el.dataset.n, h = hitungDraf(), v = Math.max(0, h.jual - (h.bayar - d[k])); if (!h.jual) return toast('Isi jumlah stok keluar dulu.', 'info'); d[k] = v; $(`#f-kasir [name="${k}"]`).value = UI.isiUang(v); segar(); },
     'k-tambah'() { const d = S.draf, ada = d.items.map(i => i.barangId), b = barangAktif().find(x => !ada.includes(x.id)) || barangAktif()[0]; d.items.push(itemBaru(b.id, d.tokoId)); App.gambar(); simpanDraf(); },
     'k-buang'(el) { S.draf.items.splice(+el.dataset.n, 1); App.gambar(); simpanDraf(); },
-    async 'k-tetap'(el) { const x = S.draf.items[+el.dataset.n], b = AJ.ambil('Barang', x.barangId); if (await yakin('Jadikan harga tetap?', `${b.nama}: harga ${F.rp(x.harga)} dan MD ${F.rp(x.md)} per Kg akan terisi sendiri di kasir semua cabang.`, 'Ya, pakai', { kelas: 'utama' })) UI.sibuk(null, async () => { await api('barang.simpan', { id: b.id, nama: b.nama, harga: x.harga, md: x.md, isi: b.isi, aktif: b.aktif }); toast('Harga tetap disimpan.'); }); },
+    async 'k-tetap'(el) {
+      const d = S.draf, x = d.items[+el.dataset.n], b = AJ.ambil('Barang', x.barangId), p = kePusat(), fee = H.lihatFee(); if (!await yakin('Jadikan harga tetap?', `${b.nama}: harga ${F.rp(x.harga)}${fee ? ' dan MD ' + F.rp(x.md) : ''} per Kg akan terisi sendiri di kasir ${p ? 'Toko Pusat dan cabang yang belum mengisi harga sendiri' : UI.namaToko(d.tokoId)}.`, 'Ya, pakai', { kelas: 'utama' })) return;
+      UI.sibuk(null, async () => { await (p ? api('barang.simpan', { id: b.id, nama: b.nama, harga: x.harga, md: x.md, isi: b.isi, aktif: b.aktif }) : api('harga.cabang', { tokoId: d.tokoId, barangId: b.id, harga: x.harga, md: x.md })); toast('Harga tetap disimpan.'); });
+    },
     'k-keluar'() { const d = S.draf; if (d && d.ubah) { S.draf = null; history.length > 1 ? history.back() : (location.hash = '#/riwayat'); } else location.hash = '#/beranda'; },
     'k-lagi'() { S.draf = null; if (H.pusat()) return void (location.hash = '#/riwayat'); App.gambar(); scrollTo(0, 0); },
     'nota-ubah'(el) { const n = AJ.hitung().notaId.get(el.dataset.id); UI.tutup(); S.draf = drafUbah(n); if (S.hal === 'kasir') App.gambar(); else location.hash = '#/kasir'; }

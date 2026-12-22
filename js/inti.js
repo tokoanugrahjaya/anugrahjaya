@@ -36,19 +36,20 @@
   /* ---------- gudang data (diisi oleh sinkronisasi) ---------- */
   const DB = { rev: 0, t: {} };
   let V = {};                                   // catatan offline yang belum terkirim, ditampilkan bersama data asli
-  const TABEL = ['Toko', 'Pengguna', 'Pelanggan', 'Transaksi', 'Item', 'Barang', 'Pembayaran', 'RiwayatStatus', 'Stok', 'Biaya', 'Notifikasi', 'Pengaturan'];
+  const TABEL = ['Toko', 'Pengguna', 'Pelanggan', 'Transaksi', 'Item', 'Barang', 'HargaCabang', 'Pembayaran', 'RiwayatStatus', 'Stok', 'Biaya', 'Notifikasi', 'Pengaturan'];
   function kosongkan() { DB.rev = 0; TABEL.forEach(n => { DB.t[n] = new Map(); }); V = {}; C = null; }
   let C = null;
   function terapkan(s) {
     if (!s) return [];
     if (s.penuh) { TABEL.forEach(n => DB.t[n].clear()); DB.rev = 0; }
     const baru = [];
-    Object.entries(s.tabel || {}).forEach(([n, d]) => d.b.forEach(b => {
+    const kiriman = Object.assign({}, s.tabel, s.lain);
+    Object.entries(kiriman).forEach(([n, d]) => DB.t[n] && d.b.forEach(b => {
       const o = {}; d.k.forEach((k, i) => { o[k] = b[i]; });
       if (n === 'Notifikasi' && !o.hapus && !DB.t[n].has(o.id)) baru.push(o);
       if (o.hapus) DB.t[n].delete(o.id); else DB.t[n].set(o.id, o);
     }));
-    if (Object.keys(s.tabel || {}).length) C = null;
+    if (Object.keys(kiriman).length) C = null;
     DB.rev = Math.max(DB.rev, s.rev || 0);
     return s.penuh ? [] : baru;       // muat ulang penuh: notifikasi lama tidak dimunculkan lagi
   }
@@ -56,18 +57,20 @@
   const ambil = (n, id) => DB.t[n].get(id) || (V[n] && V[n].get(id));
   /** Salinan data untuk disimpan di perangkat, dan pemuatannya kembali. */
   const beku = () => ({ rev: DB.rev, t: Object.fromEntries(TABEL.map(n => [n, [...DB.t[n].values()]])) });
-  function cairkan(c) { kosongkan(); TABEL.forEach(n => (c.t[n] || []).forEach(o => DB.t[n].set(o.id, o))); DB.rev = c.rev; }
+  function cairkan(c) { kosongkan(); TABEL.forEach(n => (c.t[n] || []).forEach(o => DB.t[n].set(o.id, o))); DB.rev = c.t.HargaCabang ? c.rev : 9e14; }   // simpanan versi lama: tetap bisa dipakai, lalu dimuat ulang penuh saat tersambung
+  /** Harga dan MD yang berlaku di satu cabang: harga cabang bila diisi, selain itu harga Pusat. Sama dengan hargaPakai_ di server. */
+  function hargaPakai(tokoId, bid) { const b = ambil('Barang', bid) || {}, c = ambil('HargaCabang', tokoId + '_' + bid) || {}; return { harga: c.harga || b.harga || 0, md: c.md || b.md || 0, c: c.harga || c.md ? c : null }; }
   function lapis(antre) {
     V = {}; C = null;
     const taruh = (n, o) => (V[n] || (V[n] = new Map())).set(o.id, Object.assign({ lokal: 1 }, o));
     antre.forEach(x => {
       const d = x.data, id = 'L:' + x.cid, u = { tokoId: d.tokoId, dibuat: x.waktu, dibuatOleh: x.nama || 'Perangkat ini' };
-      const bayar = (b, i, t, p) => taruh('Pembayaran', Object.assign({}, u, { id: id + '#' + i, transaksiId: t ? t.id : '', pelangganId: p.id, kode: t ? t.kode : 'PELUNASAN', pelanggan: p.nama, tanggalTrx: t ? t.tanggal : '', tanggal: b.tanggal || d.tanggal, metode: b.metode === 'QRIS' ? 'TRANSFER' : b.metode, nominal: b.nominal, referensi: b.referensi || '', bank: b.metode === 'QRIS' ? 'QRIS' : b.bank || '', jatuhTempo: b.jatuhTempo || '', status: b.metode === 'CASH' ? ST.CASH : b.metode === 'GIRO' ? ST.GIRO : ST.TUNGGU, alasan: '', bukti: '', tokoId: p.tokoId }));
+      const bayar = (b, i, t, p) => taruh('Pembayaran', Object.assign({}, u, { id: id + '#' + i, transaksiId: t ? t.id : '', pelangganId: p.id, kode: t ? t.kode : 'PELUNASAN', pelanggan: p.nama, tanggalTrx: t ? t.tanggal : '', tanggal: b.tanggal || d.tanggal, metode: b.metode === 'QRIS' ? 'TRANSFER' : b.metode, nominal: b.nominal, referensi: b.referensi || '', bank: b.metode === 'QRIS' ? 'QRIS' : b.bank || '', jatuhTempo: b.jatuhTempo || '', status: b.metode === 'CASH' ? ST.CASH : b.metode === 'GIRO' ? ST.GIRO : (ambil('Toko', p.tokoId) || {}).pusat ? ST.MASUK : ST.TUNGGU, alasan: '', bukti: '', tokoId: p.tokoId }));
       if (x.aksi === 'trx.simpan') {
         let p = ambil('Pelanggan', d.pelangganId) || semua('Pelanggan').find(q => q.tokoId === d.tokoId && q.nama.toLowerCase() === d.pelangganNama.trim().toLowerCase());
         if (!p) { p = { id: 'L:p:' + d.pelangganNama.trim().toLowerCase(), tokoId: d.tokoId, nama: d.pelangganNama.trim(), telepon: '', alamat: '', saldoAwal: 0, dibuat: x.waktu }; taruh('Pelanggan', p); }
         const t = Object.assign({}, u, { id, kode: 'Belum terkirim', tanggal: d.tanggal, pelangganId: p.id, catatan: d.catatan || '', modeFee: atur('modeFee') });
-        const its = (d.items || [d]).map((i, u2) => Object.assign({ id: id + '#i' + u2, tokoId: d.tokoId, transaksiId: id, urut: u2 + 1, barangId: barangId(i), langsung: i.langsung || 0, md: i.md || (ambil('Barang', barangId(i)) || {}).md || 0, isi: i.isi, jrg: i.jrg, harga: i.harga }, hitungNota(Object.assign({ modeFee: t.modeFee }, i, { md: i.md || (ambil('Barang', barangId(i)) || {}).md || 0 }))));
+        const its = (d.items || [d]).map((i, u2) => Object.assign({ id: id + '#i' + u2, tokoId: d.tokoId, transaksiId: id, urut: u2 + 1, barangId: barangId(i), langsung: i.langsung || 0, md: i.md || hargaPakai(d.tokoId, barangId(i)).md, isi: i.isi, jrg: i.jrg, harga: i.harga }, hitungNota(Object.assign({ modeFee: t.modeFee }, i, { md: i.md || hargaPakai(d.tokoId, barangId(i)).md }))));
         its.forEach(i => taruh('Item', i)); ['kg', 'hargaJual', 'ttlFee', 'jrg'].forEach(k2 => { t[k2] = its.reduce((a2, i) => a2 + i[k2], 0); }); taruh('Transaksi', t); (d.bayar || []).forEach((b, i) => bayar(b, i, t, p));
       } else if (x.aksi === 'bayar.tambah') {
         const t = d.transaksiId ? ambil('Transaksi', d.transaksiId) : null, p = ambil('Pelanggan', t ? t.pelangganId : d.pelangganId); if (p && (t || !d.transaksiId)) bayar(d, 0, t, p);
@@ -94,7 +97,7 @@
   /**
    * Stok berjalan dan piutang berjalan, dihitung sekali lalu disimpan sampai data berubah.
    * Sisa Sekarang = Harga Jual - (Cash + Transfer + Cek/Giro) yang DICATAT, sama dengan buku Excel.
-   * Transfer yang ditolak Unit atau giro yang ditolak bank tidak dihitung, sehingga sisanya kembali muncul.
+   * Transfer yang ditolak Pusat atau giro yang ditolak bank tidak dihitung, sehingga sisanya kembali muncul.
    */
   function hitung() {
     if (C) return C;
@@ -186,5 +189,5 @@
   const banyakBarang = () => semua('Barang').length > 1;
 
   kosongkan();
-  window.AJ = { F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, rekapStok, stokKini, stokTipis, batasStok, barisNota, banyakBarang, barangId, cocokToko, bulat };
+  window.AJ = { hargaPakai, F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, rekapStok, stokKini, stokTipis, batasStok, barisNota, banyakBarang, barangId, cocokToko, bulat };
 })();

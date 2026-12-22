@@ -13,7 +13,7 @@
     [ST.GIRO]: 'oranye', [ST.CAIR]: 'hijau', [ST.TOLAK]: 'merah', LUNAS: 'hijau', 'ADA SISA': 'oranye', 'BELUM BAYAR': 'merah', AKTIF: 'hijau', NONAKTIF: 'abu', AMAN: 'hijau', MENIPIS: 'kuning', HABIS: 'merah'
   };
   /** Sebutan di layar. Nilai yang tersimpan di database tidak berubah. */
-  const SEBUT = { [ST.TUNGGU]: 'Menunggu Konfirmasi Unit', [ST.MASUK]: 'Diterima Unit', [ST.BELUM]: 'Ditolak', [ST.PERIKSA]: 'Perlu Pemeriksaan', [ST.CASH]: 'Diterima', [ST.GIRO]: 'Belum cair', [ST.CAIR]: 'Sudah cair' };
+  const SEBUT = { [ST.TUNGGU]: 'Menunggu Konfirmasi Pusat', [ST.MASUK]: 'Diterima Pusat', [ST.BELUM]: 'Ditolak', [ST.PERIKSA]: 'Perlu Pemeriksaan', [ST.CASH]: 'Diterima', [ST.GIRO]: 'Belum cair', [ST.CAIR]: 'Sudah cair' };
   const JUDUL = s => SEBUT[s] || s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const badge = s => `<span class="badge ${WARNA[s] || 'abu'}">${esc(JUDUL(s))}</span>`;
   const statusNota = n => n.terbuka <= 0 ? 'LUNAS' : n.terbuka < n.hargaJual ? 'ADA SISA' : 'BELUM BAYAR';

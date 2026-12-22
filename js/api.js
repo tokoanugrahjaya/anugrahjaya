@@ -54,7 +54,7 @@
     }
     if (sebelumTerap) await sebelumTerap(r);
     if (r.sync && (!token || (Sesi.data && Sesi.data.token === token) || r.token)) {
-      const awal = AJ.DB.rev === 0, notif = AJ.terapkan(r.sync), ada = Object.keys(r.sync.tabel || {}).length;
+      const awal = AJ.DB.rev === 0, notif = AJ.terapkan(r.sync), ada = Object.keys(Object.assign({}, r.sync.tabel, r.sync.lain)).length;
       if (ada) simpanCache();
       if (ada || sebelumTerap) window.dispatchEvent(new CustomEvent('aj:data', { detail: { notif: awal ? [] : notif, aksi: action } }));
     }
