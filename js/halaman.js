@@ -114,11 +114,11 @@
   /* ---------- MENU ---------- */
   const RUTE = {
     riwayat: ['data', 'Riwayat transaksi'], pelanggan: ['pelanggan', 'Data pelanggan'], pembelian: ['masuk', 'Pembelian minyak'], biaya: ['biaya', 'Pengeluaran operasional'], piutang: ['utang', 'Pembayaran piutang'], pembayaran: ['aktivitas', 'Riwayat pembayaran'], stok: ['stok', 'Pergerakan stok'],
-    harga: ['label', 'Harga dan modal (MD)'], verifikasi: ['verifikasi', 'Verifikasi transfer'], pengguna: ['pengguna', 'Pengguna dan hak akses'], pengaturan: ['atur', 'Pengaturan sistem'], aktivitas: ['jam', 'Catatan aktivitas'], bersih: ['sapu', 'Bersihkan data uji coba'], latihan: ['latihan', 'Mode latihan'], akun: ['profil', 'Akun saya']
+    harga: ['label', 'Harga dan modal (MD)'], verifikasi: ['verifikasi', 'Verifikasi transfer'], pengguna: ['pengguna', 'Pengguna dan hak akses'], pengaturan: ['atur', 'Pengaturan sistem'], aktivitas: ['jam', 'Catatan aktivitas'], bersih: ['sapu', 'Bersihkan data uji coba'], akun: ['profil', 'Akun saya']
   };
   /** Kelompok menu sesuai hak akses. Hanya yang boleh dibuka yang ditampilkan. */
   HL.grupMenu = () => {
-    if (H.pusat()) return [['Keuangan', ['piutang', 'pembayaran', 'biaya', 'pembelian']], ['Operasional', ['riwayat', 'stok', 'pelanggan', 'harga']], ['Manajemen', ['pengguna', 'pengaturan', 'aktivitas']], ['Data dan latihan', S.user.latihan ? ['bersih'] : ['bersih', 'latihan']], ['Akun', ['akun']]];
+    if (H.pusat()) return [['Keuangan', ['piutang', 'pembayaran', 'biaya', 'pembelian']], ['Operasional', ['riwayat', 'stok', 'pelanggan', 'harga']], ['Manajemen', ['pengguna', 'pengaturan', 'aktivitas']], ['Data', ['bersih']], ['Akun', ['akun']]];
     if (H.kasir()) return [['Harian', ['pelanggan', 'piutang', 'pembayaran']], ['Akun', ['akun']]];
     return [['Harian', ['riwayat', 'piutang', 'pembayaran', 'pembelian', 'biaya']], ['Data', ['pelanggan'].concat(H.sa() ? ['harga', 'pengguna'] : [])], ...(H.cekTransfer() ? [['Toko Unit', ['verifikasi']]] : []), ['Pengaturan', (H.sa() ? ['pengaturan'] : []).concat('akun')]];
   };
@@ -148,10 +148,9 @@
     const q = S.cari.trim().toLowerCase(), b = a.filter(x => !q || x.join(' ').toLowerCase().includes(q)), hl = UI.halaman(b, S.n);
     return judul('Catatan aktivitas', 'menu') + H.kotakCari('Cari nama, tindakan, atau nota') + daftar(hl.isi.map(x => baris({ atas: esc(UI.JUDUL(x[5] || '')) + (x[6] ? ' ' + esc(x[6]) : ''), bawah: `${esc(x[2])}, ${F.waktu(x[1])}${x[7] ? '<br>' + esc(x[7]) : ''}` })), 'Belum ada aktivitas.') + UI.pager(hl);
   };
-  HL.akun = () => { const p = window.AJPasang, ios = /iphone|ipad/i.test(navigator.userAgent); return judul('Akun saya', 'menu') + `<div class="orang"><i>${esc(S.user.nama.charAt(0).toUpperCase())}</i><div><h2>${esc(S.user.nama)}</h2><p>${esc(S.user.username)}, ${H.ROLE[S.user.role] || 'Admin Cabang'}</p><p>${esc(namaToko(H.unit()))}</p></div></div><div class="daftar menuisi">${baris({ aksi: 'sandi', ikon: 'kunci', atas: 'Ganti kata sandi', panah: 1 })}${p ? baris({ aksi: 'pasang', ikon: 'rumah', atas: 'Pasang di layar utama', panah: 1 }) : ios && !navigator.standalone ? baris({ ikon: 'rumah', atas: 'Pasang di layar utama', bawah: 'Di Safari, ketuk Bagikan lalu Tambah ke Layar Utama' }) : ''}${S.user.latihan ? baris({ aksi: 'latihan-keluar', ikon: 'latihan', atas: 'Keluar dari mode latihan', panah: 1 }) : ''}${baris({ aksi: 'keluar', ikon: 'keluar', warna: 'merah', atas: 'Keluar' })}</div><p class="redup tengah">Versi 2026.12.23.3</p>`; };
+  HL.akun = () => { const p = window.AJPasang, ios = /iphone|ipad/i.test(navigator.userAgent); return judul('Akun saya', 'menu') + `<div class="orang"><i>${esc(S.user.nama.charAt(0).toUpperCase())}</i><div><h2>${esc(S.user.nama)}</h2><p>${esc(S.user.username)}, ${H.ROLE[S.user.role] || 'Admin Cabang'}</p><p>${esc(namaToko(H.unit()))}</p></div></div><div class="daftar menuisi">${baris({ aksi: 'sandi', ikon: 'kunci', atas: 'Ganti kata sandi', panah: 1 })}${p ? baris({ aksi: 'pasang', ikon: 'rumah', atas: 'Pasang di layar utama', panah: 1 }) : ios && !navigator.standalone ? baris({ ikon: 'rumah', atas: 'Pasang di layar utama', bawah: 'Di Safari, ketuk Bagikan lalu Tambah ke Layar Utama' }) : ''}${baris({ aksi: 'keluar', ikon: 'keluar', warna: 'merah', atas: 'Keluar' })}</div><p class="redup tengah">Versi 2026.12.23.4</p>`; };
 
-  /* ---------- MODE LATIHAN & PEMBERSIHAN ---------- */
-  HL.latihan = () => judul('Mode latihan', 'menu') + `<div class="teks"><p>Tempat mencoba aplikasi tanpa mengotori pembukuan. Isinya salinan database sekarang di spreadsheet yang terpisah, jadi semua yang dicatat di sana tidak pernah masuk ke stok, piutang, atau laporan sungguhan.</p><p>Akun dan kata sandinya sama. Karyawan masuk lewat tulisan <b>Mode latihan</b> di layar masuk.</p></div><div class="tumpuk">${btn('latihan-buat', 'Buat salinan latihan baru', { i: 'latihan', k: 'utama lebar' })}${btn('latihan-masuk', 'Buka mode latihan', { k: 'lebar' })}</div><p class="redup">Membuat salinan baru menghapus isi latihan sebelumnya.</p>`;
+  /* ---------- PEMBERSIHAN ---------- */
   const DUGA = /(^|[^a-z])(tes|test|testing|coba|cobain|uji|dummy|contoh|sample|asdf?|qwe|xxx|aaa)([^a-z]|$)/i;
   /** Semua catatan yang bisa dibersihkan. duga = alasan kenapa dicurigai sebagai uji coba, kosong bila tidak ada tandanya. */
   HL.calonBersih = () => {

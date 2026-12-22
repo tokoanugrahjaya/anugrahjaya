@@ -5,7 +5,7 @@
   let App = {};
   const wadah = () => esc(AJ.atur('wadah')), sebutWadah = () => /^jrg$/i.test(AJ.atur('wadah')) ? 'jerigen' : wadah(), minus = () => AJ.atur('stokMinus') === '1';
   const barangAktif = () => AJ.semua('Barang').filter(b => b.aktif).sort((a, b) => a.nama < b.nama ? -1 : 1);
-  const kunciDraf = () => 'draf3:' + S.user.id + (S.user.latihan ? ':latihan' : '');
+  const kunciDraf = () => 'draf3:' + S.user.id;
 
   /* ---------- draf ---------- */
   /** Harga dan MD diambil dari harga tetap. Bila belum diatur, dari penjualan terakhir barang itu di cabang ini. */

@@ -11,18 +11,16 @@
   const induk = () => (NAV().find(x => x[0] === S.hal) || NAV()[4])[0];
 
   /* ---------- masuk ---------- */
-  const latihanSimpan = () => { try { return sessionStorage.getItem('aj_latihan') === '1'; } catch (e) { return !!S.latihan; } };
-  function setLatihan(b) { S.latihan = b; try { b ? sessionStorage.setItem('aj_latihan', '1') : sessionStorage.removeItem('aj_latihan'); } catch (e) { /* mode privat */ } }
   function layarMasuk(pesan) {
-    AJApi.berhenti(); S.user = null; tutup(); document.title = 'Masuk | ANUGRAH JAYA'; document.body.className = ''; const lt = latihanSimpan();
+    AJApi.berhenti(); S.user = null; tutup(); document.title = 'Masuk | ANUGRAH JAYA'; document.body.className = '';
     let nama = ''; try { nama = localStorage.getItem('aj_nama') || ''; } catch (e) { /* mode privat */ }
-    $('#app').innerHTML = `<main class="masuk ${lt ? 'latih' : ''}"><div class="sisilogo"><img src="img/logo.png" alt="ANUGRAH JAYA" width="240" height="151"></div><form id="f-masuk"><h1>${lt ? 'Masuk mode latihan' : 'Masuk'}</h1><p>${lt ? 'Data di sini hanya untuk mencoba.' : 'Pakai akun dari Administrator Unit.'}</p>${pesan ? `<p class="kabar merah">${ikon('peringatan')}<span>${esc(pesan)}</span></p>` : ''}${isian('Nama pengguna', 'username', { wajib: 1, fokus: !nama, nilai: nama, auto: 'username', attr: 'autocapitalize="none" spellcheck="false"' })}${isian('Kata sandi', 'password', { tipe: 'password', wajib: 1, fokus: !!nama, auto: 'current-password' })}<button class="btn merah lebar"><span>Masuk</span></button><button type="button" class="tautan" data-aksi="ganti-latihan">${lt ? 'Kembali ke pembukuan sungguhan' : 'Mode latihan'}</button></form></main>`;
+    $('#app').innerHTML = `<main class="masuk"><div class="sisilogo"><img src="img/logo.png" alt="ANUGRAH JAYA" width="240" height="151"></div><form id="f-masuk"><h1>Masuk</h1><p>Pakai akun dari Administrator Unit.</p>${pesan ? `<p class="kabar merah">${ikon('peringatan')}<span>${esc(pesan)}</span></p>` : ''}${isian('Nama pengguna', 'username', { wajib: 1, fokus: !nama, nilai: nama, auto: 'username', attr: 'autocapitalize="none" spellcheck="false"' })}${isian('Kata sandi', 'password', { tipe: 'password', wajib: 1, fokus: !!nama, auto: 'current-password' })}<button class="btn merah lebar"><span>Masuk</span></button></form></main>`;
   }
   function formSandi(wajib) {
     dialog(wajib ? 'Buat kata sandi baru' : 'Ganti kata sandi', `<form id="f-sandi">${wajib ? '<p>Kata sandi awal harus diganti sebelum memakai aplikasi.</p>' : ''}${isian(wajib ? 'Kata sandi awal' : 'Kata sandi lama', 'lama', { tipe: 'password', wajib: 1, fokus: 1, auto: 'current-password' })}${isian('Kata sandi baru', 'baru', { tipe: 'password', wajib: 1, auto: 'new-password', ket: 'Minimal 8 karakter, berisi huruf dan angka.' })}${isian('Ulangi kata sandi baru', 'ulang', { tipe: 'password', wajib: 1, auto: 'new-password' })}<footer>${wajib ? '<button type="button" class="btn" data-aksi="keluar">Keluar</button>' : ''}<button class="btn utama">Simpan</button></footer></form>`, { wajib });
   }
   async function mulai() {
-    S.user = Sesi.data.user; setLatihan(!!S.user.latihan); Object.assign(S, { mode: 'toko', cab: '', lap: Object.assign({}, S.lap, { cab: null }), draf: null, audit: null, cari: '', n: 1, pel: '' }); S.bersih = { v: 'duga', pilih: new Set() };
+    S.user = Sesi.data.user; Object.assign(S, { mode: 'toko', cab: '', lap: Object.assign({}, S.lap, { cab: null }), draf: null, audit: null, cari: '', n: 1, pel: '' }); S.bersih = { v: 'duga', pilih: new Set() };
     if (S.user.wajibGanti) { const u = S.user; layarMasuk(); S.user = u; return formSandi(true); }
     // Buka dari simpanan perangkat dulu: cepat, dan tetap bisa tanpa internet
     const u = S.user, simpanan = await Gudang.ambil(AJApi.kunciData(u)), draf = await Gudang.ambil(J.kunciDraf()); await Antre.muat(); if (S.user !== u) return;
@@ -38,8 +36,8 @@
   const susunan = () => [S.user.role, S.mode, H.lihatFee(), NAV().map(x => x[0])].join();
   function kerangka() {
     if (H.sa() && !S.user.tokoId) S.user = Object.assign({}, S.user, { tokoId: H.unit() });
-    S.susunan = susunan(); document.body.classList.toggle('pusat', H.pusat()); document.body.classList.toggle('latihan', !!S.user.latihan);
-    $('#app').innerHTML = `<a class="lompat" href="#isi" data-aksi="lompat">Langsung ke isi</a>${S.user.latihan ? `<div class="pitalatih">${ikon('latihan')}<span>Mode latihan, tidak masuk pembukuan</span><button type="button" data-aksi="latihan-keluar">Keluar</button></div>` : ''}
+    S.susunan = susunan(); document.body.classList.toggle('pusat', H.pusat());
+    $('#app').innerHTML = `<a class="lompat" href="#isi" data-aksi="lompat">Langsung ke isi</a>
       <header class="atas"><a class="merek" href="#/${NAV()[0][0]}" aria-label="Halaman awal"><img src="img/logo.png" alt="ANUGRAH JAYA" width="64" height="40"></a>${H.sa() ? `<div class="tukar" role="group" aria-label="Tampilan"><button type="button" data-aksi="mode" data-n="toko" aria-pressed="${!H.pusat()}">${esc(namaToko(H.unit()))}</button><button type="button" data-aksi="mode" data-n="pusat" aria-pressed="${H.pusat()}">Semua cabang<b class="hitung"></b></button></div>` : `<p class="tempat"><b>${esc(namaToko(H.unit()))}</b><small>${esc(S.user.nama)}, ${H.ROLE[S.user.role] || 'Admin Cabang'}</small></p>`}
       <nav class="navatas" aria-label="Menu utama">${NAV().map(x => `<a href="#/${x[0]}" data-nav="${x[0]}">${x[1]}${x[0] === 'verifikasi' ? '<b class="hitung"></b>' : ''}</a>`).join('')}</nav><button type="button" class="carib" data-aksi="cari" aria-label="Cari pelanggan atau nota">${ikon('cari')}<span>Cari pelanggan atau nota</span></button><button type="button" class="kotakik lonceng" data-aksi="lonceng" aria-label="Notifikasi">${ikon('lonceng')}<b id="n-notif"></b></button><a class="avatar" href="#/akun" aria-label="Akun saya, ${esc(S.user.nama)}" title="${esc(S.user.nama)}">${esc(S.user.nama.charAt(0).toUpperCase())}</a></header>
       <div id="status" role="status"></div><main id="isi" tabindex="-1"></main>
@@ -177,11 +175,6 @@
     },
     antrean() { daftarAntre(); }, 'antre-ulang'(el) { sibuk(el, async () => { await Antre.ulang(); if ($('#antrean')) Antre.daftar().length ? daftarAntre() : tutup(); }); },
     async 'antre-batal'(el) { const x = Antre.daftar().find(y => y.cid === el.dataset.id); if (x && await yakin('Batalkan catatan ini?', sebutAntre(x) + ' akan dihapus dari perangkat dan tidak dikirim.', 'Ya, batalkan')) { await Antre.batal(x.cid); toast('Catatan dibatalkan.'); } },
-    /* latihan */
-    'ganti-latihan'() { setLatihan(!latihanSimpan()); layarMasuk(); },
-    async 'latihan-buat'(el) { if (await yakin('Buat salinan latihan?', 'Database sekarang disalin ke spreadsheet terpisah. Isi latihan sebelumnya diganti.', 'Ya, buat', { kelas: 'utama' })) sibuk($('[data-aksi="latihan-buat"]'), () => kirim('latihan.buat', {}, 'Salinan latihan siap dipakai.')); },
-    async 'latihan-masuk'() { if (Antre.daftar().length) return daftarAntre('Kirim dulu catatan ini sebelum membuka mode latihan.'); if (await yakin('Buka mode latihan?', 'Anda akan diminta masuk lagi dengan akun yang sama.', 'Lanjut', { kelas: 'utama' })) { await keluar(); setLatihan(true); layarMasuk(); } },
-    async 'latihan-keluar'() { if (await yakin('Kembali ke pembukuan sungguhan?', 'Anda akan diminta masuk lagi.', 'Ya, kembali', { kelas: 'utama' })) { for (const x of Antre.daftar()) await Antre.batal(x.cid); await keluar(); setLatihan(false); layarMasuk(); } },
     /* pembersihan data uji coba */
     'bersih-v'(el) { S.bersih.v = el.dataset.n; S.n = 1; gambar(); }, 'bersih-semua'() { const a = $$('[data-bersih]').map(e => e.dataset.bersih), p = S.bersih.pilih, semua = a.every(k => p.has(k)); a.forEach(k => semua ? p.delete(k) : p.add(k)); gambar(); },
     async 'bersih-lanjut'() {
@@ -203,7 +196,7 @@
   /* ---------- kirim formulir ---------- */
   const ambilBukti = async f => f.bukti && f.bukti.files[0] ? UI.kecilkan(f.bukti.files[0]) : '';
   const K = {
-    async 'f-masuk'(f) { const r = await api('auth.login', { username: f.username.value, password: f.password.value, latihan: latihanSimpan() ? 1 : 0 }); Sesi.simpan({ token: r.token, user: r.user }); try { localStorage.setItem('aj_nama', r.user.username); } catch (e) { /* mode privat */ } await mulai(); },
+    async 'f-masuk'(f) { const r = await api('auth.login', { username: f.username.value, password: f.password.value }); Sesi.simpan({ token: r.token, user: r.user }); try { localStorage.setItem('aj_nama', r.user.username); } catch (e) { /* mode privat */ } await mulai(); },
     async 'f-sandi'(f) { if (f.baru.value !== f.ulang.value) throw new Error('Ulangan kata sandi tidak sama.'); const w = S.user.wajibGanti, r = await api('auth.ganti', { lama: f.lama.value, baru: f.baru.value }); Sesi.simpan({ token: r.token, user: r.user }); S.user = r.user; tutup(); toast('Kata sandi diganti.'); await (w ? mulai() : kerangkaUlang()); },
     'f-kasir': () => J.kirim(),
     async 'f-lunas'(f) { const p = AJ.ambil('Pelanggan', f.pelangganId.value); await kirimLuring('bayar.tambah', { cid: f.dataset.cid, tokoId: p.tokoId, pelangganId: p.id, tanggal: f.tanggal.value, metode: f.metode.value, nominal: keAngka(f.nominal.value), referensi: f.metode.value === 'CASH' ? '' : f.referensi.value.trim(), bukti: f.metode.value === 'TRANSFER' ? await ambilBukti(f) : '' }, 'Pelunasan dicatat.'); tutup(); },

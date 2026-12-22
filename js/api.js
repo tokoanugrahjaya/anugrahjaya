@@ -27,7 +27,7 @@
     simpan: (k, v) => tx('kv', 'readwrite', s => s.put(v, k)).catch(e => console.warn('Simpanan perangkat gagal: ' + e.message)),
     hapus: k => tx('kv', 'readwrite', s => s.delete(k)).catch(() => null)
   };
-  const kunciData = u => 'db3:' + [u.id, u.role, u.tokoId, u.latihan ? 'latihan' : ''].join(':');
+  const kunciData = u => 'db3:' + [u.id, u.role, u.tokoId].join(':');
   let tundaSimpan;
   function simpanCache() { clearTimeout(tundaSimpan); tundaSimpan = setTimeout(() => { if (Sesi.data && AJ.DB.rev) Gudang.simpan(kunciData(Sesi.data.user), AJ.beku()); }, 150); }
 
@@ -66,8 +66,7 @@
      Kode unik (cid) membuat server menolak catatan ganda bila terkirim dua kali. */
   let isi = [];
   const langsung = new Set(), peta = {};
-  // Antrean latihan dan operasional tidak pernah tercampur, walau akunnya sama
-  const uid = () => Sesi.data && Sesi.data.user.id + (Sesi.data.user.latihan ? ':latihan' : '');
+  const uid = () => Sesi.data && Sesi.data.user.id;
   const waktu = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta', dateStyle: 'short', timeStyle: 'medium' }).format(new Date()).replace(',', '');
   function lapis() { AJ.lapis(isi.filter(x => x.uid === uid() && !langsung.has(x.cid))); }
   async function muatAntre() { const a = await tx('antre', 'readonly', s => s.getAll()).catch(() => null); if (a) isi = a.sort((x, y) => x.urut - y.urut); lapis(); }
