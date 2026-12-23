@@ -65,7 +65,7 @@
     const taruh = (n, o) => (V[n] || (V[n] = new Map())).set(o.id, Object.assign({ lokal: 1 }, o));
     antre.forEach(x => {
       const d = x.data, id = 'L:' + x.cid, u = { tokoId: d.tokoId, dibuat: x.waktu, dibuatOleh: x.nama || 'Perangkat ini' };
-      const bayar = (b, i, t, p) => taruh('Pembayaran', Object.assign({}, u, { id: id + '#' + i, transaksiId: t ? t.id : '', pelangganId: p.id, kode: t ? t.kode : 'PELUNASAN', pelanggan: p.nama, tanggalTrx: t ? t.tanggal : '', tanggal: b.tanggal || d.tanggal, metode: b.metode === 'QRIS' ? 'TRANSFER' : b.metode, nominal: b.nominal, referensi: b.referensi || '', bank: b.metode === 'QRIS' ? 'QRIS' : b.bank || '', jatuhTempo: b.jatuhTempo || '', status: b.metode === 'CASH' ? ST.CASH : b.metode === 'GIRO' ? ST.GIRO : (ambil('Toko', p.tokoId) || {}).pusat ? ST.MASUK : ST.TUNGGU, alasan: '', bukti: '', tokoId: p.tokoId }));
+      const bayar = (b, i, t, p) => taruh('Pembayaran', Object.assign({}, u, { id: id + '#' + i, transaksiId: t ? t.id : '', pelangganId: p.id, kode: t ? t.kode : 'PELUNASAN', pelanggan: p.nama, tanggalTrx: t ? t.tanggal : '', tanggal: b.tanggal || d.tanggal, metode: b.metode === 'QRIS' ? 'TRANSFER' : b.metode, nominal: b.nominal, referensi: b.referensi || '', bank: b.metode === 'QRIS' ? 'QRIS' : b.bank || '', jatuhTempo: b.jatuhTempo || '', status: b.metode === 'CASH' ? ST.CASH : b.metode === 'GIRO' ? ST.GIRO : (ambil('Toko', p.tokoId) || {}).pusat ? ST.MASUK : ST.TUNGGU, alasan: '', bukti: '', alokasi: t ? '' : (d.alokasi || []).map(y => y.id + ':' + y.nominal).join(';'), tokoId: p.tokoId }));
       if (x.aksi === 'trx.simpan') {
         let p = ambil('Pelanggan', d.pelangganId) || semua('Pelanggan').find(q => q.tokoId === d.tokoId && q.nama.toLowerCase() === d.pelangganNama.trim().toLowerCase());
         if (!p) { p = { id: 'L:p:' + d.pelangganNama.trim().toLowerCase(), tokoId: d.tokoId, nama: d.pelangganNama.trim(), telepon: '', alamat: '', saldoAwal: 0, dibuat: x.waktu }; taruh('Pelanggan', p); }
@@ -78,7 +78,7 @@
       else if (x.aksi === 'stok.simpan') taruh('Stok', Object.assign({}, u, { id, tanggal: d.tanggal, jenis: d.jenis, kg: d.kg, barangId: d.barangId, pemasok: d.pemasok || '', hargaBeli: d.hargaBeli || 0, keterangan: (d.keterangan || '') + ' (belum terkirim)' }));
     });
   }
-  const PATUR = { perusahaan: 'ANUGRAH JAYA', alamat: '', telepon: '', rekening: '', modeFee: 'KG', stokMinus: '0', wadah: 'Jrg', isi5: '', isi18: '', isi20: '', feeKaryawan: '1', tempoPiutang: '30' };
+  const PATUR = { perusahaan: 'ANUGRAH JAYA 22', alamat: '', telepon: '', rekening: '', modeFee: 'KG', stokMinus: '0', wadah: 'Jrg', isi5: '', isi18: '', isi20: '', feeKaryawan: '1', tempoPiutang: '30' };
   const atur = k => (ambil('Pengaturan', k) || {}).nilai ?? PATUR[k];
 
   /* ---------- rumus nota: harus sama dengan hitungNota_ di Kode.gs ---------- */
@@ -96,7 +96,7 @@
 
   /**
    * Stok berjalan dan piutang berjalan, dihitung sekali lalu disimpan sampai data berubah.
-   * Sisa Sekarang = Harga Jual - (Cash + Transfer + Cek/Giro) yang DICATAT, sama dengan buku Excel.
+   * Sisa Sekarang = Harga Jual - (Cash + Transfer + Cek/Giro) yang DICATAT untuk nota itu, paling kecil 0.
    * Transfer yang ditolak Pusat atau giro yang ditolak bank tidak dihitung, sehingga sisanya kembali muncul.
    */
   function hitung() {
@@ -119,28 +119,49 @@
         const b = perNota.get(o.id) || [], cash = jum(b, x => x.metode === 'CASH'), trf = jum(b, x => x.metode === 'TRANSFER' && sah(x)), giro = jum(b, x => x.metode === 'GIRO' && sah(x));
         nota.push(Object.assign({}, o, {
           nama, items, modal: items.reduce((s, i) => s + Math.round((i.md || 0) * i.kg), 0), stokAwal: items[0].stokAwal, stokAkhir: items[items.length - 1].stokAkhir, cash, trf, giro, bayar: b,
-          sisa: o.hargaJual - cash - trf - giro, tunggu: jum(b, x => sah(x) && !FINAL.has(x.status)), trfTunggu: jum(b, x => x.metode === 'TRANSFER' && sah(x) && !FINAL.has(x.status)), trfBelum: jum(b, x => x.status === ST.BELUM), giroTunggu: jum(b, x => x.status === ST.GIRO)
+          dibayar: cash + trf + giro, sisa: Math.max(0, o.hargaJual - cash - trf - giro), lebih: Math.max(0, cash + trf + giro - o.hargaJual), tunggu: jum(b, x => sah(x) && !FINAL.has(x.status)), trfTunggu: jum(b, x => x.metode === 'TRANSFER' && sah(x) && !FINAL.has(x.status)), trfBelum: jum(b, x => x.status === ST.BELUM), giroTunggu: jum(b, x => x.status === ST.GIRO)
         }));
       });
 
-    // Pada detik yang sama, nota dihitung dulu baru pelunasannya (kode '~').
-    // Buku piutang: nota dan pelunasan diurutkan menurut waktu, saldo terakhir dibawa ke catatan berikutnya
-    const pel = new Map(), baru = p => ({ p, jalan: p.saldoAwal || 0, jual: 0, bayar: 0, tunggu: 0, nota: 0, akhir: '', kredit: 0, buka: [], buku: p.saldoAwal ? [{ jenis: 'AWAL', tanggal: (p.dibuat || '').slice(0, 10), tagih: p.saldoAwal, bayar: 0, saldo: p.saldoAwal }] : [] });
-    semua('Pelanggan').forEach(p => pel.set(p.id, baru(p)));
-    nota.map(n => ({ n, tanggal: n.tanggal, dibuat: n.dibuat, kode: n.kode })).concat(lunas.map(b => ({ b, tanggal: b.tanggal, dibuat: b.dibuat || '', kode: '~' }))).sort(urutWaktu).forEach(k => {
-      const o = k.n || k.b, c = pel.get(o.pelangganId) || pel.set(o.pelangganId, baru({ id: o.pelangganId, tokoId: o.tokoId, nama: o.nama || o.pelanggan })).get(o.pelangganId);
-      if (k.b) {
-        const v = sah(o) ? o.nominal : 0; c.jalan -= v; c.bayar += v; c.kredit += v; if (v && !FINAL.has(o.status)) c.tunggu += v;
-        return c.buku.push({ jenis: 'PELUNASAN', b: o, tanggal: o.tanggal, tagih: 0, bayar: v, saldo: c.jalan });
-      }
-      o.lama = c.jalan; c.jalan += o.sisa; o.totalSisa = c.jalan; c.jual += o.hargaJual; c.bayar += o.hargaJual - o.sisa; c.tunggu += o.tunggu; c.nota++; c.akhir = o.tanggal;
-      if (o.sisa < 0) c.kredit -= o.sisa; o.terbuka = Math.max(0, o.sisa); if (o.terbuka) c.buka.push(o);
-      c.buku.push({ jenis: 'NOTA', n: o, tanggal: o.tanggal, tagih: o.hargaJual, bayar: o.hargaJual - o.sisa, saldo: c.jalan });
-    });
-    // Pelunasan menutup sisa nota lama awal dulu, lalu nota yang paling lama
-    pel.forEach(c => { let k = c.kredit - Math.min(c.kredit, c.p.saldoAwal || 0); c.buka.forEach(n => { const a = Math.min(k, n.terbuka); n.terbuka -= a; k -= a; }); });
+    const pel = bukuPiutang(nota, lunas, sah);
     C = { nota, pel, stok, gerak, notaId: new Map(nota.map(n => [n.id, n])) };
     return C;
+  }
+
+  /** 'id:nominal;id:nominal' menjadi [{id, nominal}]. */
+  const bacaAlokasi = t => String(t || '').split(';').map(x => { const p = x.split(':'); return { id: x.slice(0, x.lastIndexOf(':')), nominal: Number(p[p.length - 1]) || 0 }; }).filter(x => x.id && x.nominal > 0);
+  /**
+   * BUKU BESAR PIUTANG semua pelanggan. Aturannya harus sama dengan bukuPlg_ di Kode.gs.
+   * - Sisa sebuah nota = Harga Jual - pembayaran nota itu, paling kecil 0. Kelebihannya dicatat di 'lebih', tidak memotong nota lain.
+   * - Pelunasan hanya mengurangi nota yang dialokasikan. Pelunasan versi lama (tanpa alokasi) menutup yang paling lama dulu.
+   * - jalan (utang pelanggan) selalu sama dengan jumlah sisa semua nota yang masih terbuka.
+   * Hasil di tiap nota: lama, totalSisa (saat nota dibuat), terbuka (sisa saat ini), lunasi (pelunasan yang masuk ke nota itu).
+   */
+  function bukuPiutang(nota, lunas, sah) {
+    const pel = new Map(), milik = new Map(nota.map(n => [n.id, n.pelangganId]));
+    const baru = p => { const c = { p, jalan: p.saldoAwal || 0, lebih: 0, jual: 0, bayar: 0, tunggu: 0, nota: 0, akhir: '', buka: [], tb: [], tunda: new Map(), bebas: [], buku: [] }; if (p.saldoAwal) { c.tb.push({ id: 'AWAL', sisa: p.saldoAwal }); c.buku.push({ jenis: 'AWAL', tanggal: (p.dibuat || '').slice(0, 10), tagih: p.saldoAwal, bayar: 0, saldo: p.saldoAwal }); } return c; };
+    const tutup = (c, e, n, b) => { const a = Math.min(n, e.sisa); if (a > 0) { e.sisa -= a; c.jalan -= a; b.untuk.push({ id: e.id, kode: e.n ? e.n.kode : '', nominal: a }); if (e.n) e.n.lunasi.push({ b, nominal: a }); } return n - a; };
+    semua('Pelanggan').forEach(p => pel.set(p.id, baru(p)));
+    // Pada detik yang sama, nota dihitung dulu baru pelunasannya (kode '~')
+    nota.map(n => ({ n, tanggal: n.tanggal, dibuat: n.dibuat, kode: n.kode })).concat(lunas.map(b => ({ b: Object.assign({}, b, { untuk: [] }), tanggal: b.tanggal, dibuat: b.dibuat || '', kode: '~' }))).sort(urutWaktu).forEach(k => {
+      const o = k.n || k.b, c = pel.get(o.pelangganId) || pel.set(o.pelangganId, baru({ id: o.pelangganId, tokoId: o.tokoId, nama: o.nama || o.pelanggan })).get(o.pelangganId), lama = c.jalan;
+      if (k.b) {
+        const v = sah(o) ? o.nominal : 0; c.bayar += v; if (v && !FINAL.has(o.status)) c.tunggu += v;
+        if (v) {
+          const a = bacaAlokasi(o.alokasi);
+          if (a.length) a.forEach(x => { const e = c.tb.find(y => y.id === x.id); if (e) c.lebih += tutup(c, e, x.nominal, o); else if (milik.get(x.id) === o.pelangganId) (c.tunda.get(x.id) || c.tunda.set(x.id, []).get(x.id)).push({ n: x.nominal, b: o }); else c.lebih += x.nominal; });
+          else { let n = v; c.tb.forEach(e => { n = tutup(c, e, n, o); }); if (n > 0) c.bebas.push({ n, b: o }); }
+        }
+        return c.buku.push({ jenis: 'PELUNASAN', b: o, tanggal: o.tanggal, tagih: 0, bayar: v, awal: lama, saldo: c.jalan });
+      }
+      const e = { id: o.id, n: o, sisa: o.sisa }; o.lunasi = []; o.lama = lama; o.totalSisa = lama + o.sisa; c.tb.push(e); c.jalan += o.sisa; c.lebih += o.lebih;
+      c.jual += o.hargaJual; c.bayar += o.dibayar; c.tunggu += o.tunggu; c.nota++; c.akhir = o.tanggal;
+      c.buku.push({ jenis: 'NOTA', n: o, tanggal: o.tanggal, tagih: o.hargaJual, bayar: o.dibayar, awal: lama, saldo: c.jalan });
+      (c.tunda.get(o.id) || []).forEach(x => { c.lebih += tutup(c, e, x.n, x.b); });
+      c.bebas = c.bebas.filter(x => { x.n = tutup(c, e, x.n, x.b); return x.n > 0; });
+    });
+    pel.forEach(c => { c.bebas.forEach(x => { c.lebih += x.n; }); c.tb.forEach(e => { if (e.n) { e.n.terbuka = e.sisa; if (e.sisa) c.buka.push(e.n); } else c.awal = e.sisa; }); c.terbuka = c.tb.filter(e => e.sisa > 0); delete c.tunda; delete c.bebas; delete c.tb; });
+    return pel;
   }
 
   /* ---------- penyaring & rekap ---------- */
@@ -161,7 +182,7 @@
     });
     r.total = r.cash + r.trf + r.giro; return r;
   }
-  /** Piutang saat ini: hanya pelanggan yang masih punya sisa. Kelebihan bayar pelanggan lain tidak mengurangi angka ini. */
+  /** Piutang saat ini: jumlah sisa semua nota yang belum lunas. Kelebihan bayar tidak mengurangi angka ini. */
   function piutang(tokoId) { let total = 0, orang = 0; hitung().pel.forEach(c => { if (cocokToko(tokoId)(c.p) && c.jalan > 0) { total += c.jalan; orang++; } }); return { total, orang }; }
   /** Stok awal, masuk, keluar, koreksi, dan akhir dalam satu periode. Catatan "stok awal" dihitung sebagai saldo pembuka. */
   function rekapStok(tokoId, bid, dari, sampai) {
@@ -183,11 +204,11 @@
     let cash = n.cash, trf = n.trf, giro = n.giro, lama = n.lama;
     return n.items.map((i, x) => {
       let s = i.hargaJual; const amb = v => { const a = Math.min(v, s); s -= a; return a; }; let c = amb(cash), t = amb(trf), g = amb(giro); cash -= c; trf -= t; giro -= g; if (x === n.items.length - 1) { c += cash; t += trf; g += giro; s -= cash + trf + giro; }
-      const r = Object.assign({}, n, i, { modal: Math.round((i.md || 0) * i.kg), cash: c, trf: t, giro: g, sisa: s, lama, totalSisa: lama + s, lanjutan: x > 0 }); if (x) Object.assign(r, { trfTunggu: 0, trfBelum: 0, giroTunggu: 0 }); lama += s; return r;
+      const r = Object.assign({}, n, i, { modal: Math.round((i.md || 0) * i.kg), cash: c, trf: t, giro: g, sisa: Math.max(0, s), lama, totalSisa: lama + Math.max(0, s), lanjutan: x > 0 }); if (x) Object.assign(r, { trfTunggu: 0, trfBelum: 0, giroTunggu: 0 }); lama += Math.max(0, s); return r;
     });
   }
   const banyakBarang = () => semua('Barang').length > 1;
 
   kosongkan();
-  window.AJ = { hargaPakai, F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, rekapStok, stokKini, stokTipis, barisNota, banyakBarang, barangId, cocokToko, bulat };
+  window.AJ = { bacaAlokasi, hargaPakai, F, ST, FINAL, GAGAL, DB, kini, geser, akhirBulan, kosongkan, terapkan, beku, cairkan, lapis, semua, ambil, atur, hitungNota, hitung, notaPeriode, rekapNota, rekapBayar, piutang, rekapStok, stokKini, stokTipis, barisNota, banyakBarang, barangId, cocokToko, bulat };
 })();

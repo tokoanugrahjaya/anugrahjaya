@@ -1,4 +1,4 @@
-# ANUGRAH JAYA
+# ANUGRAH JAYA 22
 
 Sistem penjualan, persediaan, kasir, dan keuangan distributor minyak kelapa curah, multi-cabang.
 Frontend HTML/CSS/JS tanpa framework. Backend: Google Apps Script + Google Sheets (berkas `Kode.gs` disimpan terpisah, jangan diunggah ke sini).

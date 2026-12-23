@@ -24,9 +24,9 @@
     const lunas = diterima > 0, jumlah = lunas ? diterima : tunggu && k.jenis === 'PELUNASAN' ? tunggu : k.total;
     return Object.assign({}, k, {
       nomor, diterima, tunggu, jumlah, barang, judul: lunas ? 'KUITANSI' : k.jenis === 'PELUNASAN' ? 'TANDA TERIMA' : 'NOTA PENJUALAN', dari: lunas ? 'Sudah terima dari' : k.jenis === 'PELUNASAN' ? 'Dari' : 'Pembeli',
-      kata: terbilang(jumlah) + ' rupiah', untuk: k.jenis === 'PELUNASAN' ? 'Pelunasan sisa nota lama' + (lunas ? ', dibayar ' + cara : '') : barang.join('; '),
+      kata: terbilang(jumlah) + ' rupiah', untuk: k.jenis === 'PELUNASAN' ? 'Pelunasan ' + (k.untukNota && k.untukNota.length ? (/^sisa/.test(k.untukNota[0]) ? '' : 'nota ') + k.untukNota.join(', ') : 'sisa nota lama') + (lunas ? ', dibayar ' + cara : '') : barang.join('; '),
       tanggalKata: hari(k.tanggal) + ', ' + tgl(k.tanggal),
-      rinci: [k.jenis === 'NOTA' && ['Total belanja', k.total], k.jenis === 'PELUNASAN' && ['Sisa sebelumnya', k.lama], ...k.bayar.filter(b => b.final).map(b => ['Dibayar ' + (METODE[b.metode] || b.metode), b.nominal]), ...k.bayar.filter(b => !b.final).map(b => [b.metode === 'GIRO' ? 'Cek/Giro, belum cair' : 'Transfer, sedang dicek', b.nominal]), k.jenis === 'NOTA' && ['Sisa nota ini', k.sisa], k.jenis === 'NOTA' && k.lama !== 0 && ['Sisa nota lama', k.lama]].filter(Boolean),
+      rinci: [k.jenis === 'NOTA' && ['Total belanja', k.total], k.jenis === 'PELUNASAN' && ['Sisa sebelumnya', k.lama], ...k.bayar.filter(b => b.final).map(b => ['Dibayar ' + (METODE[b.metode] || b.metode), b.nominal]), ...k.bayar.filter(b => !b.final).map(b => [b.metode === 'GIRO' ? 'Cek/Giro, belum cair' : 'Transfer, sedang dicek', b.nominal]), k.jenis === 'NOTA' && ['Sisa nota ini', k.sisa], k.lebih > 0 && ['Kelebihan bayar', k.lebih], k.jenis === 'NOTA' && k.lama !== 0 && ['Sisa nota lama', k.lama]].filter(Boolean),
       status: k.totalSisa > 0 ? 'Total sisa ' + rp(k.totalSisa) : k.totalSisa < 0 ? 'Lebih bayar ' + rp(-k.totalSisa) : tunggu ? 'Menunggu konfirmasi' : 'LUNAS'
     });
   }

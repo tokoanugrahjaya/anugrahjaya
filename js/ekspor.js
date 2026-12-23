@@ -35,7 +35,7 @@
         const dari = r;
         h.baris.forEach(n => {
           const row = ws.getRow(r); row.height = 19; if (brg) { const c = row.getCell(21); c.value = n.namaBarang; c.font = font; c.border = kotak; }
-          const rumus = { 2: n.modeFee === 'KG' ? `M${r}-A${r}` : `N${r}-A${r}`, 3: n.modeFee === 'NOTA' ? `B${r}` : `ROUND(B${r}*K${r},0)`, 11: `ROUND(I${r}*J${r},3)`, 12: `H${r}-K${r}`, 14: `ROUND(K${r}*M${r},0)`, 18: `N${r}-O${r}-P${r}-Q${r}`, 20: `R${r}+S${r}` };
+          const rumus = { 2: n.modeFee === 'KG' ? `M${r}-A${r}` : `N${r}-A${r}`, 3: n.modeFee === 'NOTA' ? `B${r}` : `ROUND(B${r}*K${r},0)`, 11: `ROUND(I${r}*J${r},3)`, 12: `H${r}-K${r}`, 14: `ROUND(K${r}*M${r},0)`, 18: `MAX(0,N${r}-O${r}-P${r}-Q${r})`, 20: `R${r}+S${r}` };
           KOLOM.forEach((k, j) => {
             const c = row.getCell(j + 1), v = k.t === 'no' ? n.no : k.v(n, 0);
             c.value = tanpaFee(j) || ((j === 3 || j === 4) && !n.awal) ? null : rumus[j + 1] ? { formula: rumus[j + 1], result: v } : k.t === 'tgl' ? new Date(v + 'T00:00:00Z') : v;
@@ -145,8 +145,8 @@
   const tautan = kunci => kunci ? new URL('kuitansi.html#' + kunci, location.href.split('#')[0]).href : '';
   const tokoKw = id => { const t = AJ.ambil('Toko', id) || {}; return { nama: t.nama || '', alamat: t.alamat || '', telepon: t.telepon || '' }; };
   const bayarKw = b => ({ metode: b.metode, nominal: b.nominal, final: AJ.FINAL.has(b.status) ? 1 : 0 }), umum = o => ({ id: o.id, tanggal: o.tanggal, dibuat: o.dibuat, oleh: o.dibuatOleh, perusahaan: AJ.atur('perusahaan'), wadah: AJ.atur('wadah'), toko: tokoKw(o.tokoId), tautan: tautan(o.kunci) });
-  const kuitansiNota = n => Object.assign(umum(n), { jenis: 'NOTA', kode: n.kode === 'Belum terkirim' ? 'MENYUSUL' : n.kode, nama: n.nama, items: n.items.map(i => ({ nama: i.namaBarang, jrg: i.jrg, isi: i.isi, kg: i.kg, harga: i.harga, jumlah: i.hargaJual, langsung: i.langsung || 0 })), total: n.hargaJual, bayar: n.bayar.filter(b => !AJ.GAGAL.has(b.status)).map(bayarKw), sisa: n.sisa, lama: n.lama, totalSisa: n.totalSisa });
-  function kuitansiLunas(b) { const c = AJ.hitung().pel.get(b.pelangganId), x = c && c.buku.find(y => y.b && y.b.id === b.id), akhir = x ? x.saldo : 0; return Object.assign(umum(b), { jenis: 'PELUNASAN', kode: '', nama: b.pelanggan, items: [], total: 0, bayar: [bayarKw(b)], sisa: -b.nominal, lama: akhir + b.nominal, totalSisa: akhir }); }
+  const kuitansiNota = n => Object.assign(umum(n), { jenis: 'NOTA', kode: n.kode === 'Belum terkirim' ? 'MENYUSUL' : n.kode, nama: n.nama, items: n.items.map(i => ({ nama: i.namaBarang, jrg: i.jrg, isi: i.isi, kg: i.kg, harga: i.harga, jumlah: i.hargaJual, langsung: i.langsung || 0 })), total: n.hargaJual, bayar: n.bayar.filter(b => !AJ.GAGAL.has(b.status)).map(bayarKw), sisa: n.sisa, lebih: n.lebih, lama: n.lama, totalSisa: n.totalSisa });
+  function kuitansiLunas(b) { const c = AJ.hitung().pel.get(b.pelangganId), x = c && c.buku.find(y => y.b && y.b.id === b.id), akhir = x ? x.saldo : 0, awal = x ? x.awal : b.nominal; return Object.assign(umum(b), { jenis: 'PELUNASAN', kode: '', nama: b.pelanggan, items: [], total: 0, bayar: [bayarKw(b)], sisa: -b.nominal, untukNota: x ? x.b.untuk.map(y => y.id === 'AWAL' ? 'sisa nota lama awal' : y.kode) : [], lama: awal, totalSisa: akhir }); }
   const siapKw = () => window.Kuitansi ? 0 : skrip('js/kuitansi.js');
   async function pdfKuitansi(daftar, per, rangkap) { await skrip('js/vendor/jspdf.umd.min.js'); await skrip('js/vendor/qrcode.js'); await siapKw(); return Kuitansi.pdf(daftar, per, rangkap, await ambilLogo()); }
   const cetakKuitansi = async (d, per, r) => bukaCetak(await pdfKuitansi(d, per, r));

@@ -10,13 +10,13 @@
   /* ---------- badge ---------- */
   const WARNA = {
     [ST.CASH]: 'hijau', [ST.TUNGGU]: 'oranye', [ST.MASUK]: 'hijau', [ST.BELUM]: 'merah', [ST.PERIKSA]: 'oranye',
-    [ST.GIRO]: 'oranye', [ST.CAIR]: 'hijau', [ST.TOLAK]: 'merah', LUNAS: 'hijau', 'ADA SISA': 'oranye', 'BELUM BAYAR': 'merah', AKTIF: 'hijau', NONAKTIF: 'abu', AMAN: 'hijau', MENIPIS: 'kuning', HABIS: 'merah'
+    [ST.GIRO]: 'oranye', [ST.CAIR]: 'hijau', [ST.TOLAK]: 'merah', LUNAS: 'hijau', 'PEMBAYARAN SEBAGIAN': 'oranye', 'BELUM DIBAYAR': 'merah', AKTIF: 'hijau', NONAKTIF: 'abu', AMAN: 'hijau', MENIPIS: 'kuning', HABIS: 'merah'
   };
   /** Sebutan di layar. Nilai yang tersimpan di database tidak berubah. */
   const SEBUT = { [ST.TUNGGU]: 'Menunggu Konfirmasi Pusat', [ST.MASUK]: 'Diterima Pusat', [ST.BELUM]: 'Ditolak', [ST.PERIKSA]: 'Perlu Pemeriksaan', [ST.CASH]: 'Diterima', [ST.GIRO]: 'Belum cair', [ST.CAIR]: 'Sudah cair' };
   const JUDUL = s => SEBUT[s] || s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const badge = s => `<span class="badge ${WARNA[s] || 'abu'}">${esc(JUDUL(s))}</span>`;
-  const statusNota = n => n.terbuka <= 0 ? 'LUNAS' : n.terbuka < n.hargaJual ? 'ADA SISA' : 'BELUM BAYAR';
+  const statusNota = n => n.terbuka <= 0 ? 'LUNAS' : n.terbuka < n.hargaJual ? 'PEMBAYARAN SEBAGIAN' : 'BELUM DIBAYAR';
   const METODE = { CASH: 'Cash', TRANSFER: 'Transfer', GIRO: 'Cek/Giro', QRIS: 'QRIS' }, metode = b => METODE[b.bank === 'QRIS' ? 'QRIS' : b.metode];
 
   /* ---------- 20 kolom sesuai FORMAT LAPORAN PENJUALAN.xlsx ---------- */

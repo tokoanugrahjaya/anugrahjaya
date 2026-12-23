@@ -25,7 +25,7 @@
     h.awal = AJ.bulat([...new Set(items.map(i => i.barangId))].reduce((s, b) => s + items.find(i => i.barangId === b).stok, 0)); h.akhir = AJ.bulat(h.awal - h.kg);
     h.p = cariPel(d); h.lama = h.p ? AJ.hitung().pel.get(h.p.id).jalan : 0;
     if (d.ubah) { const n = AJ.hitung().notaId.get(d.ubah); if (n && h.p && n.pelangganId === h.p.id) h.lama = n.lama; }
-    h.bayar = d.cash + d.trf + d.giro; h.sisa = h.jual - h.bayar; h.total = h.lama + h.sisa; return h;
+    h.bayar = d.cash + d.trf + d.giro; h.sisa = Math.max(0, h.jual - h.bayar); h.lebih = h.jual ? Math.max(0, h.bayar - h.jual) : 0; h.total = h.lama + h.sisa; return h;
   }
   /** [nama isian, pesan] untuk kesalahan pertama, atau null bila siap disimpan. */
   function salah(h) {
@@ -41,8 +41,8 @@
     const satu = h.items.length === 1 ? h.items[0] : null, fee = H.lihatFee();
     return h.items.filter(i => i.akhir < 0).map(i => `<p class="kabar merah">${ikon('peringatan')}<span><b>Melebihi stok ${F.num(-i.akhir)} Kg</b> Tersedia ${F.num(Math.max(0, i.stok))} Kg${h.items.length > 1 ? ' ' + esc(i.nama) : ''}</span></p>`).join('') + angka([['Total Kg', F.num(h.kg) + ' Kg'], fee && satu && ['Fee per Kg', F.rp(satu.fee), satu.fee < 0 ? 'min' : ''], fee && ['Total Fee', F.rp(h.fee), h.fee < 0 ? 'min' : ''], ['Stok akhir', F.num(h.akhir) + ' Kg'], fee && ['Total modal', F.rp(h.modal)], ['Total harga jual', F.rp(h.jual), 'besar']]) + (fee && h.items.some(i => i.kg && i.harga && i.fee < 0) ? `<p class="kabar oranye">${ikon('peringatan')}<span>Harga jual di bawah modal</span></p>` : '');
   }
-  const sisa = h => angka([['Sisa sekarang', F.rp(h.sisa), h.sisa < 0 ? 'plus' : ''], ['Sisa nota lama', F.rp(h.lama)], ['Total sisa', F.rp(h.total), 'besar' + (h.total > 0 ? ' min' : '')]]);
-  const bawah = h => `<b>${F.num(h.kg)} Kg</b><small>${F.rp(h.jual)}</small><small class="${h.sisa > 0 && h.jual ? 'min' : ''}">${h.sisa < 0 ? 'Lebih ' + F.rp(-h.sisa) : h.jual && !h.sisa ? 'Lunas' : 'Sisa ' + F.rp(h.sisa)}</small>`;
+  const sisa = h => angka([['Sisa sekarang', F.rp(h.sisa)], ['Sisa nota lama', F.rp(h.lama)], ['Total sisa', F.rp(h.total), 'besar' + (h.total > 0 ? ' min' : '')]]);
+  const bawah = h => `<b>${F.num(h.kg)} Kg</b><small>${F.rp(h.jual)}</small><small class="${h.sisa > 0 && h.jual ? 'min' : ''}">${h.lebih ? 'Lebih ' + F.rp(h.lebih) : h.jual && !h.sisa ? 'Lunas' : 'Sisa ' + F.rp(h.sisa)}</small>`;
   const pelToko = q => [...AJ.hitung().pel.values()].filter(c => c.p.tokoId === S.draf.tokoId && (!q || c.p.nama.toLowerCase().includes(q)));
   const barisPel = c => `<button type="button" data-aksi="k-pelanggan" data-id="${c.p.id}"><b>${esc(c.p.nama)}</b>${c.jalan > 0 ? `<small>sisa ${F.rp(c.jalan)}</small>` : ''}</button>`;
   /** Bagian pelengkap yang bisa dibuka-tutup: ikon, judul, keterangan, dan panah. */
@@ -56,7 +56,7 @@
   }
   function saran() {
     const d = S.draf, q = d.nama.trim().toLowerCase(), pas = cariPel(d);
-    if (pas) { const c = AJ.hitung().pel.get(pas.id); return `<p class="infopel ${c.jalan > 0 ? 'utang' : ''}">${ikon(c.jalan > 0 ? 'utang' : 'cek')}<span>${c.jalan > 0 ? `Sisa nota lama <b>${F.rp(c.jalan)}</b>` : c.jalan < 0 ? `Kelebihan bayar <b>${F.rp(-c.jalan)}</b>` : 'Tidak ada sisa nota lama'}</span></p>`; }
+    if (pas) { const c = AJ.hitung().pel.get(pas.id); return `<p class="infopel ${c.jalan > 0 ? 'utang' : ''}">${ikon(c.jalan > 0 ? 'utang' : 'cek')}<span>${c.jalan > 0 ? `Sisa nota lama <b>${F.rp(c.jalan)}</b>` : c.lebih ? `Kelebihan bayar <b>${F.rp(c.lebih)}</b>` : 'Tidak ada sisa nota lama'}</span></p>`; }
     // Card hanya memuat beberapa nama supaya tingginya tetap; selengkapnya ada di Daftar pelanggan
     const semua = pelToko(q).sort((x, y) => x.akhir < y.akhir ? 1 : x.akhir > y.akhir ? -1 : x.p.nama < y.p.nama ? -1 : 1), a = semua.slice(0, q ? 4 : 3);
     return (a.length ? `${q ? '' : '<p class="redup kecilkan">Terakhir belanja</p>'}<div class="saran" role="group" aria-label="Pilih pelanggan">${a.map(barisPel).join('')}</div>` : '') + (q ? `<p class="redup">${semua.length > a.length ? `${semua.length - a.length} nama lain cocok, ada di Daftar pelanggan.` : a.length ? 'Bukan salah satu di atas? Tulis nama lengkapnya, tersimpan otomatis.' : 'Pelanggan baru, tersimpan otomatis bersama nota ini.'}</p>` : '');
@@ -113,13 +113,13 @@
     else return false; segar(); return true;
   }
   function ringkas(h) {
-    const d = S.draf, lebih = -h.sisa;
-    return `${kilo(h.kg, 'raksasa')}<p class="tengah">${esc(d.nama.trim())}, ${F.tglPjg(d.tanggal)}</p>${angka([...h.items.map(i => [h.items.length > 1 ? esc(i.nama) : 'Muatan', `${F.num(i.jrg)} ${wadah()} × ${F.num(i.isi)} Kg`]), ['Total harga jual', F.rp(h.jual)], d.cash && ['Cash', F.rp(d.cash)], d.trf && ['Transfer', F.rp(d.trf)], d.giro && ['Cek/Giro', F.rp(d.giro)], ['Sisa sekarang', F.rp(h.sisa)], h.lama && ['Sisa nota lama', F.rp(h.lama)], ['Total sisa', F.rp(h.total), 'besar' + (h.total > 0 ? ' min' : '')]])}${lebih > 0 ? `<p class="kabar oranye">${ikon('peringatan')}<span>Pembayaran lebih ${F.rp(lebih)} dari nota ini. Kelebihannya ${h.lama > 0 ? 'mengurangi sisa nota lama' : 'mengurangi nota berikutnya'}.</span></p>` : ''}${H.lihatFee() && h.items.some(i => i.fee < 0) ? `<p class="kabar oranye">${ikon('peringatan')}<span>Harga jual di bawah modal</span></p>` : ''}${h.items.some(i => i.akhir < 0) ? `<p class="kabar oranye">${ikon('peringatan')}<span>Stok akan menjadi minus</span></p>` : ''}`;
+    const d = S.draf, lebih = h.lebih;
+    return `${kilo(h.kg, 'raksasa')}<p class="tengah">${esc(d.nama.trim())}, ${F.tglPjg(d.tanggal)}</p>${angka([...h.items.map(i => [h.items.length > 1 ? esc(i.nama) : 'Muatan', `${F.num(i.jrg)} ${wadah()} × ${F.num(i.isi)} Kg`]), ['Total harga jual', F.rp(h.jual)], d.cash && ['Cash', F.rp(d.cash)], d.trf && ['Transfer', F.rp(d.trf)], d.giro && ['Cek/Giro', F.rp(d.giro)], ['Sisa sekarang', F.rp(h.sisa)], h.lama && ['Sisa nota lama', F.rp(h.lama)], ['Total sisa', F.rp(h.total), 'besar' + (h.total > 0 ? ' min' : '')]])}${lebih > 0 ? `<p class="kabar oranye">${ikon('peringatan')}<span>Pembayaran lebih ${F.rp(lebih)} dari nota ini. ${h.lama > 0 ? 'Kelebihannya tidak mengurangi sisa nota lama. Bila untuk membayar nota lama, kurangi angkanya di sini lalu catat di Pembayaran piutang.' : 'Kelebihannya dicatat terpisah sebagai kelebihan bayar.'}</span></p>` : ''}${H.lihatFee() && h.items.some(i => i.fee < 0) ? `<p class="kabar oranye">${ikon('peringatan')}<span>Harga jual di bawah modal</span></p>` : ''}${h.items.some(i => i.akhir < 0) ? `<p class="kabar oranye">${ikon('peringatan')}<span>Stok akan menjadi minus</span></p>` : ''}`;
   }
   async function kirim() {
     const d = S.draf, h = hitungDraf(), s = salah(h); if (s) return tandai(...s);
     if (!await yakin(d.ubah ? 'Simpan perubahan?' : 'Sudah benar?', '', 'Ya, simpan', { kelas: 'merah', html: ringkas(h) }) || S.draf !== d) return;
-    const data = { tokoId: d.tokoId, tanggal: d.tanggal, pelangganId: h.p && !h.p.lokal ? h.p.id : '', pelangganNama: d.nama.trim(), catatan: d.catatan, lebih: h.sisa < 0 ? 1 : 0, items: d.items.map(i => ({ barangId: i.barangId, isi: i.isi, jrg: i.jrg, harga: i.harga, md: i.md })) }; let r;
+    const data = { tokoId: d.tokoId, tanggal: d.tanggal, pelangganId: h.p && !h.p.lokal ? h.p.id : '', pelangganNama: d.nama.trim(), catatan: d.catatan, lebih: h.lebih ? 1 : 0, items: d.items.map(i => ({ barangId: i.barangId, isi: i.isi, jrg: i.jrg, harga: i.harga, md: i.md })) }; let r;
     if (d.ubah) r = await api('trx.simpan', Object.assign(data, { id: d.ubah, rev: d.rev }));
     else { const b = []; if (d.cash) b.push({ metode: 'CASH', nominal: d.cash }); if (d.trf) b.push({ metode: 'TRANSFER', nominal: d.trf, referensi: d.trfRef.trim(), bukti: d.bukti }); if (d.giro) b.push({ metode: 'GIRO', nominal: d.giro, referensi: d.giroNo.trim() }); r = await kirimAman('trx.simpan', Object.assign(data, { cid: d.cid, bayar: b })); clearTimeout(tunda); Gudang.hapus(kunciDraf()); }
     d.selesai = { id: r.id, kode: r.kode, antre: r.antre, kg: h.kg, jual: h.jual, bayar: h.bayar, total: h.total, trf: d.ubah ? 0 : d.trf }; if (S.hal === 'kasir') { App.gambar(); scrollTo(0, 0); }

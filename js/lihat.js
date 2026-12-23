@@ -6,7 +6,7 @@
   const br = (a, b, k) => `<div class="${k || ''}"><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`;
   const skrip = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat. Periksa internet Anda.')); document.head.append(s); });
   function batang(teks) { const b = K.code128(teks), L = K.lebar128(b); let x = 10, g = ''; b.forEach((v, i) => { if (!(i % 2)) g += `<rect x="${x}" width="${v}" height="44"/>`; x += v; }); return `<svg class="batang" viewBox="0 0 ${L + 20} 44" preserveAspectRatio="none" role="img" aria-label="Barcode ${esc(teks)}" shape-rendering="crispEdges">${g}</svg>`; }
-  function gagal(teks, ulang) { isi.innerHTML = `<div class="tunggu"><img src="img/logo.png" alt="Anugrah Jaya" width="170" height="104"><h1>Kuitansi belum bisa dibuka</h1><p>${esc(teks)}</p>${ulang ? '<button type="button" id="ulang">Coba lagi</button>' : ''}</div>`; if (ulang) document.getElementById('ulang').onclick = buka; }
+  function gagal(teks, ulang) { isi.innerHTML = `<div class="tunggu"><img src="img/logo.png" alt="Anugrah Jaya 22" width="170" height="104"><h1>Kuitansi belum bisa dibuka</h1><p>${esc(teks)}</p>${ulang ? '<button type="button" id="ulang">Coba lagi</button>' : ''}</div>`; if (ulang) document.getElementById('ulang').onclick = buka; }
   function tampil(data) {
     data.tautan = location.href; const k = K.rapikan(data); document.title = k.judul.charAt(0) + k.judul.slice(1).toLowerCase() + ' ' + k.nomor;
     isi.innerHTML = `<article class="kw"><header><img src="img/logo.png" alt="${esc(k.perusahaan)}" width="150" height="92"><p><b>${esc(k.toko.nama)}</b>${k.toko.alamat ? '<br>' + esc(k.toko.alamat) : ''}${k.toko.telepon ? '<br>Telp. ' + esc(k.toko.telepon) : ''}</p></header>
@@ -28,7 +28,7 @@
   }
   async function buka() {
     if (!/^[0-9a-f]{32}$/.test(kunci)) return gagal('Tautannya tidak lengkap. Buka lagi dari pesan WhatsApp.');
-    isi.innerHTML = '<div class="tunggu" role="status"><img src="img/logo.png" alt="Anugrah Jaya" width="170" height="104"><p>Membuka kuitansi…</p><i></i></div>';
+    isi.innerHTML = '<div class="tunggu" role="status"><img src="img/logo.png" alt="Anugrah Jaya 22" width="170" height="104"><p>Membuka kuitansi…</p><i></i></div>';
     try {
       const r = await fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'kuitansi.lihat', data: { kunci } }) }).then(x => x.json());
       r.ok ? tampil(r.kuitansi) : gagal(r.pesan, r.kode === 'SERVER');
