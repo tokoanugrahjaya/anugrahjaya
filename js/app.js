@@ -322,7 +322,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Mode offline tidak aktif: ' + e.message));
 
   /* Dibuka tepat saat versi baru sedang dipasang, halaman bisa lama sementara berkasnya baru. Muat ulang sekali supaya sama. */
-  const VERSI = '2026.12.24.3';
+  const VERSI = '2026.12.24.5';
   function campur() {
     if (document.documentElement.dataset.versi === VERSI || !navigator.onLine) return false;
     try { if (sessionStorage.getItem('aj_muat') === VERSI) return false; sessionStorage.setItem('aj_muat', VERSI); } catch (e) { return false; }

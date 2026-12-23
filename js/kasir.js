@@ -36,7 +36,7 @@
   }
 
   /* ---------- bagian layar ---------- */
-  function meter(h) { const kurang = h.items.some(i => i.akhir < 0); return `<h2>Total stok keluar</h2>${kilo(h.kg, 'raksasa')}${tangki(h.awal, h.kg)}<div class="ujung"><span>Stok awal<b>${F.num(h.awal)} Kg</b></span><span class="${kurang ? 'kurang' : ''}">${kurang ? 'Stok kurang' : 'Stok akhir'}<b>${F.num(kurang ? Math.min(...h.items.map(i => i.akhir)) : h.akhir)} Kg</b></span></div>`; }
+  function meter(h) { const kurang = h.items.some(i => i.akhir < 0); return `<header class="kepalapapan"><h2>Total stok keluar</h2>${ikon('paketkurang')}</header>${kilo(h.kg, 'raksasa')}${tangki(h.awal, h.kg)}<div class="ujung"><span>Stok awal<b>${F.num(h.awal)} Kg</b></span><span class="${kurang ? 'kurang' : ''}">${kurang ? 'Stok kurang' : 'Stok akhir'}<b>${F.num(kurang ? Math.min(...h.items.map(i => i.akhir)) : h.akhir)} Kg</b></span></div>`; }
   function hasil(h) {
     const satu = h.items.length === 1 ? h.items[0] : null, fee = H.lihatFee();
     return h.items.filter(i => i.akhir < 0).map(i => `<p class="kabar merah">${ikon('peringatan')}<span><b>Melebihi stok ${F.num(-i.akhir)} Kg</b> Tersedia ${F.num(Math.max(0, i.stok))} Kg${h.items.length > 1 ? ' ' + esc(i.nama) : ''}</span></p>`).join('') + angka([['Total Kg', F.num(h.kg) + ' Kg'], fee && satu && ['Fee per Kg', F.rp(satu.fee), satu.fee < 0 ? 'min' : ''], fee && ['Total Fee', F.rp(h.fee), h.fee < 0 ? 'min' : ''], ['Stok akhir', F.num(h.akhir) + ' Kg'], fee && ['Total modal', F.rp(h.modal)], ['Total harga jual', F.rp(h.jual), 'besar']]) + (fee && h.items.some(i => i.kg && i.harga && i.fee < 0) ? `<p class="kabar oranye">${ikon('peringatan')}<span>Harga jual di bawah modal</span></p>` : '');

@@ -1,4 +1,4 @@
-/* ANUGRAH JAYA 22, sistem tampilan 2026.12.24.3
+/* ANUGRAH JAYA 22, sistem tampilan 2026.12.24.5
    Putih sebagai dasar, navy untuk struktur, merah hanya untuk tindakan utama dan minyak yang keluar. */
 @font-face { font-family: Jakarta; src: url(../font/jakarta.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
@@ -60,6 +60,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 /* ---------- papan: angka terpenting halaman, menempel ke tepi layar di HP ---------- */
 .papan { margin: 0 calc(var(--tepi) * -1); padding: 20px var(--tepi) 22px; background: var(--navy); color: #fff; display: flex; flex-direction: column; gap: 12px; }
 .papan h1, .papan h2 { font-size: 16px; font-weight: 600; letter-spacing: 0; color: #fff; } .papan p { font-size: 15px; color: #d7e0ee; }
+.kepalapapan { display: flex; align-items: center; gap: 10px; color: #fff; } .kepalapapan :is(h1, h2) { flex: 1; min-width: 0; } .kepalapapan .ik { width: 24px; height: 24px; } .kepalapapan :is(h1, h2) + .ik { width: 30px; height: 30px; color: #ffc22e; }
 .papan .btn { margin-top: 6px; min-height: 56px; font-size: 17px; }
 .papan.terang, .papan.utang { background: var(--kabut); color: var(--teks); } .papan.terang h2, .papan.utang h2 { color: var(--navy); } .papan.terang p, .papan.utang p { color: var(--redup); } .papan.utang .uangraksasa { color: var(--merah); }
 .kilo { font-weight: 800; letter-spacing: -.02em; line-height: 1; font-size: 34px; color: var(--navy); display: block; } .kilo small { font-size: .42em; font-weight: 700; margin-left: .25em; letter-spacing: 0; } .papan .kilo { color: #fff; }
@@ -232,6 +233,8 @@ select { background: var(--putih) url("data:image/svg+xml,%3Csvg xmlns='http://w
   .layarkasir #isi { padding-bottom: 28px; } .kasir { display: grid; grid-template-columns: minmax(270px, 3.6fr) minmax(330px, 4.3fr) minmax(330px, 4fr); gap: var(--sela); align-items: start; } .kasir .judul { grid-column: 1 / -1; padding: 0; } .kasir .kolom { display: flex; flex-direction: column; gap: var(--sela); min-width: 0; }
   .kasir .bagian { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 18px 20px; gap: 12px; } .kasir .bagian:last-child { border: 1px solid var(--garis); } .kasir .angka > div { padding: 7px 0; } .kasir .duajrg { grid-template-columns: 132px 1fr; gap: 12px; align-items: end; } .kasir .duajrg > .isian input { min-height: 62px; } .kasir .tambahkurang { grid-template-columns: 56px 1fr 56px; } .kasir .duajrg:has(.keliru) { align-items: start; } .tambahkurang .isian input { min-height: 62px; } .tambahkurang > button { height: 62px; } .saran button { min-height: 46px; } .saran button:hover b { color: var(--merah); }
   .kasir .meter { padding: 16px 20px; gap: 8px; } .kasir .meter .raksasa { font-size: clamp(52px, 4.7vw, 76px); } .kasir .k3 .bagian { padding: 14px 18px; gap: 9px; } .kasir .k3 .angka > div { padding: 5px 0; } .kasir .kotaksisa { padding: 4px 16px; } .kasir .k3 .bagian:has(> details:only-child) { padding-block: 6px; }
+  /* Ketiga kolom sama tinggi: kartu terakhir di tiap kolom mengisi sisa ruang, baris angkanya ikut merenggang */
+  .kasir { align-items: stretch; } .kasir .k1 > .bagian, .kasir .k2 > .hasil, .kasir .k3 > .bagian:first-child { flex: 1 0 auto; } .kasir .k3 > .bagian:first-child { padding-top: 18px; } .kasir .hasil, .kasir #k-hasil { display: flex; flex-direction: column; } .kasir #k-hasil, .kasir #k-hasil > .angka { flex: 1 0 auto; } .kasir #k-hasil > .angka { display: flex; flex-direction: column; } .kasir #k-hasil > .angka > div { flex: 1 0 auto; align-items: center; } .kasir .k1 > .bagian { align-content: start; } .kasir .k3 > .bagian:first-child { display: flex; flex-direction: column; } .kasir #k-sisa, .kasir #k-sisa > .angka { flex: 1 0 auto; display: flex; flex-direction: column; } .kasir #k-sisa > .angka > div { flex: 1 0 auto; align-items: center; }
   .kasir .aksibawah { position: sticky; bottom: 0; border: 0; padding: 2px 0 16px; margin-bottom: -16px; background: linear-gradient(transparent, var(--kabut) 30%); } .kasir .aksibawah > span { display: none; } .kasir .aksibawah .btn { width: 100%; min-height: 60px; font-size: 19px; }
   .beres { background: var(--putih); border: 1px solid var(--garis); border-radius: var(--r2); padding: 34px; max-width: 520px; }
   /* rincian masuk dari kanan; pertanyaan ya/tidak tetap di tengah */
