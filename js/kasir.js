@@ -72,11 +72,20 @@
   /** Harga yang baru diketik boleh dijadikan harga tetap: di Toko Pusat menjadi harga Pusat, di cabang hanya untuk cabang itu. */
   const kePusat = () => S.draf.tokoId === H.pusatId();
   function tetap(x, i) { const h = AJ.hargaPakai(S.draf.tokoId, x.barangId), fee = H.lihatFee(); return AJ.ambil('Barang', x.barangId) && x.harga && (x.md || !fee) && (h.harga !== x.harga || (fee && h.md !== x.md)) && !S.draf.ubah && (H.sa() || !kePusat()) ? `<button type="button" class="tautan" data-aksi="k-tetap" data-n="${i}">Pakai harga ${fee ? 'dan MD ' : ''}ini untuk seterusnya</button>` : ''; }
-  const uang = (l, k) => `<div class="bayarbaris"><div>${isian(l, k, { angka: 'uang', awal: 'Rp.', nilai: UI.isiUang(S.draf[k]), contoh: '0' })}</div><button type="button" class="btn kecil" data-aksi="k-lunas" data-n="${k}" aria-label="Isi sisa tagihan ke ${l}">Lunas</button></div>`;
+  /** Cara bayar: satu kartu dibuka sekali tampil. Jumlah di kartu lain tetap tersimpan, jadi satu nota boleh dibayar campuran. */
+  const CARA = [['cash', 'Cash', 'Tunai', 'bayar'], ['trf', 'Transfer', 'Bank / VA', 'transfer'], ['giro', 'Cek/Giro', 'Non Tunai', 'giro']];
+  const caraKini = d => d.cara || (CARA.find(c => d[c[0]]) || CARA[0])[0];
+  const uang = (d, c, tambahan) => `<div class="panelbayar" data-panel="${c[0]}" ${caraKini(d) === c[0] ? '' : 'hidden'}><div class="bayarbaris"><div>${isian(`Jumlah ${c[1]}`, c[0], { angka: 'uang', awal: 'Rp.', nilai: UI.isiUang(d[c[0]]), contoh: '0' })}</div><button type="button" class="btn kecil" data-aksi="k-lunas" data-n="${c[0]}" aria-label="Isi sisa tagihan ke ${c[1]}">Lunas</button></div>${tambahan}</div>`;
   function bayar(d) {
     if (d.ubah) return angka([['Cash', F.rp(d.cash)], ['Transfer', F.rp(d.trf)], ['Cek/Giro', F.rp(d.giro)]]) + '<p class="redup">Pembayaran yang sudah tercatat tidak berubah saat nota diubah.</p>';
-    return uang('Cash', 'cash') + uang('Transfer', 'trf') + `<div data-buka="trf" ${d.trf ? '' : 'hidden'}><p class="redup">${kePusat() ? 'Langsung tercatat diterima.' : 'Dikonfirmasi oleh Pusat, tidak perlu ditunggu.'}</p><details class="lipatan" ${d.trfRef || d.bukti ? 'open' : ''}><summary>${kepalaLipat('transfer', 'Referensi atau foto bukti', 'Boleh kosong')}</summary>${isian('Nomor referensi', 'trfRef', { nilai: d.trfRef, maks: 60 })}<label class="unggah ${d.bukti ? 'ada' : ''}">${d.bukti ? `<img src="${d.bukti}" alt="">` : ikon('input')}<span><b>${d.bukti ? 'Foto sudah ada' : 'Foto bukti transfer'}</b><small>${d.bukti ? 'Ketuk untuk mengganti' : 'Struk atau tangkapan layar'}</small></span><input type="file" id="k-bukti" accept="image/*"></label></details></div>` +
-      uang('Cek/Giro', 'giro') + `<div data-buka="giro" ${d.giro ? '' : 'hidden'}><details class="lipatan" ${d.giroNo ? 'open' : ''}><summary>${kepalaLipat('giro', 'Nomor cek/giro', 'Boleh kosong')}</summary>${isian('Nomor cek/giro', 'giroNo', { nilai: d.giroNo, maks: 60 })}</details></div>`;
+    return `<p class="redup" id="k-caraket">Pilih cara bayar, boleh lebih dari satu</p><div class="carabayar" role="group" aria-labelledby="k-caraket">${CARA.map(c => `<button type="button" data-aksi="k-cara" data-n="${c[0]}" aria-pressed="${caraKini(d) === c[0]}" class="${d[c[0]] ? 'terisi' : ''}">${ikon(c[3])}<b>${c[1]}</b><small>${c[2]}</small><i>${ikon('cek')}</i></button>`).join('')}</div>` +
+      uang(d, CARA[0], '') + uang(d, CARA[1], `<div data-buka="trf" ${d.trf ? '' : 'hidden'}><p class="redup">${kePusat() ? 'Langsung tercatat diterima.' : 'Dikonfirmasi oleh Pusat, tidak perlu ditunggu.'}</p><details class="lipatan" ${d.trfRef || d.bukti ? 'open' : ''}><summary>${kepalaLipat('transfer', 'Referensi atau foto bukti', 'Boleh kosong')}</summary>${isian('Nomor referensi', 'trfRef', { nilai: d.trfRef, maks: 60 })}<label class="unggah ${d.bukti ? 'ada' : ''}">${d.bukti ? `<img src="${d.bukti}" alt="">` : ikon('input')}<span><b>${d.bukti ? 'Foto sudah ada' : 'Foto bukti transfer'}</b><small>${d.bukti ? 'Ketuk untuk mengganti' : 'Struk atau tangkapan layar'}</small></span><input type="file" id="k-bukti" accept="image/*"></label></details></div>`) +
+      uang(d, CARA[2], `<div data-buka="giro" ${d.giro ? '' : 'hidden'}><details class="lipatan" ${d.giroNo ? 'open' : ''}><summary>${kepalaLipat('giro', 'Nomor cek/giro', 'Boleh kosong')}</summary>${isian('Nomor cek/giro', 'giroNo', { nilai: d.giroNo, maks: 60 })}</details></div>`);
+  }
+  /** Menyamakan kartu cara bayar dengan isi draf tanpa menggambar ulang isian yang sedang diketik. */
+  function segarCara() {
+    const d = S.draf, k = caraKini(d);
+    CARA.forEach(c => { const b = $(`.carabayar [data-n="${c[0]}"]`), p = $(`[data-panel="${c[0]}"]`); if (!b) return; b.setAttribute('aria-pressed', c[0] === k); b.classList.toggle('terisi', !!d[c[0]]); p.hidden = c[0] !== k; });
   }
   function halaman() {
     const d0 = S.draf; if (!d0 || !d0.items || (!d0.ubah && d0.tokoId !== H.unit())) S.draf = drafBaru();
@@ -98,7 +107,7 @@
   function simpanDraf() { clearTimeout(tunda); tunda = setTimeout(() => { const d = S.draf; if (S.user && d && !d.ubah && !d.selesai) Gudang.simpan(kunciDraf(), d); }, 200); }
   function segar() {
     $$('.keliru').forEach(x => { x.classList.remove('keliru'); const g = $('.galatkecil', x); if (g) g.remove(); }); const h = hitungDraf();
-    isi('#k-meter', meter(h)); isi('#k-hasil', hasil(h)); isi('#k-sisa', sisa(h)); isi('#k-bawah', bawah(h)); $$('[data-buka]').forEach(e => { e.hidden = !S.draf[e.dataset.buka]; });
+    isi('#k-meter', meter(h)); isi('#k-hasil', hasil(h)); isi('#k-sisa', sisa(h)); isi('#k-bawah', bawah(h)); $$('[data-buka]').forEach(e => { e.hidden = !S.draf[e.dataset.buka]; }); segarCara();
     $$('[data-tetap]').forEach(e => { e.innerHTML = tetap(S.draf.items[+e.dataset.tetap], +e.dataset.tetap); }); $$('[data-aksi="k-isi"]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === S.draf.items[+b.dataset.id].isi)); simpanDraf();
   }
   function tandai(nama, pesan) {
@@ -136,7 +145,14 @@
     'k-pelanggan'(el) { S.draf.nama = AJ.ambil('Pelanggan', el.dataset.id).nama; if ($('#q-pel')) UI.tutup(); $('#k-nama').value = S.draf.nama; isi('#k-saran', saran()); segar(); if (matchMedia('(pointer:fine)').matches) { const j = $('#f-kasir [name="jrg-0"]'); if (j) j.focus(); } },
     'k-jrg'(el) { const x = S.draf.items[+el.dataset.id]; x.jrg = Math.max(0, AJ.bulat(x.jrg + +el.dataset.n)); $(`#f-kasir [name="jrg-${el.dataset.id}"]`).value = UI.isiNum(x.jrg); segar(); },
     'k-isi'(el) { S.draf.items[+el.dataset.id].isi = +el.dataset.n; $(`#f-kasir [name="isi-${el.dataset.id}"]`).value = UI.isiNum(+el.dataset.n); segar(); },
-    'k-lunas'(el) { const d = S.draf, k = el.dataset.n, h = hitungDraf(), v = Math.max(0, h.jual - (h.bayar - d[k])); if (!h.jual) return toast('Isi jumlah stok keluar dulu.', 'info'); d[k] = v; $(`#f-kasir [name="${k}"]`).value = UI.isiUang(v); segar(); },
+    'k-cara'(el) { S.draf.cara = el.dataset.n; segar(); if (matchMedia('(pointer:fine)').matches) { const i = $(`#f-kasir [name="${el.dataset.n}"]`); i.focus(); i.select(); } },
+    'k-lunas'(el) {
+      const d = S.draf, k = el.dataset.n, h = hitungDraf(), lain = CARA.filter(c => c[0] !== k && d[c[0]]); if (!h.jual) return toast('Isi jumlah stok keluar dulu.', 'info');
+      let v = Math.max(0, h.jual - (h.bayar - d[k]));
+      // Salah pilih kartu: nota sudah lunas lewat satu cara lain, jadi jumlahnya dipindah ke cara yang baru dipilih
+      if (!v && lain.length === 1) { const l = lain[0]; v = h.jual; d[l[0]] = 0; $(`#f-kasir [name="${l[0]}"]`).value = ''; toast(`Dipindah dari ${l[1]} ke ${CARA.find(c => c[0] === k)[1]}.`, 'info'); }
+      d[k] = v; $(`#f-kasir [name="${k}"]`).value = UI.isiUang(v); segar();
+    },
     'k-tambah'() { const d = S.draf, ada = d.items.map(i => i.barangId), b = barangAktif().find(x => !ada.includes(x.id)) || barangAktif()[0]; d.items.push(itemBaru(b.id, d.tokoId)); App.gambar(); simpanDraf(); },
     'k-buang'(el) { S.draf.items.splice(+el.dataset.n, 1); App.gambar(); simpanDraf(); },
     async 'k-tetap'(el) {
